@@ -1,0 +1,2611 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#F7F7F5" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <title>LIFE &amp; WORK OS</title>
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Chart.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <!-- Lucide Icons CDN -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- Google Fonts: Inter & Noto Sans KR -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'Noto Sans KR', 'sans-serif'],
+          },
+          colors: {
+            canvas: '#F7F7F5',
+            surface: '#FFFFFF',
+            borderline: '#E6E4DD',
+            charcoal: '#1D1D1B',
+            stone: '#76746E',
+            slateaccent: '#4A6B82',
+            sage: '#5C7C6B',
+            terracotta: '#B86B52',
+            ochre: '#C29B48',
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    body {
+      background-color: #F7F7F5;
+      color: #1D1D1B;
+      font-family: 'Inter', 'Noto Sans KR', sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #D6D3C9;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #B8B4A7;
+    }
+    .card {
+      background-color: #FFFFFF;
+      border: 1px solid #E6E4DD;
+      border-radius: 1rem;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+<style>*, *::before, *::after { border-radius: 0 !important; }</style>
+</head>
+<body class="min-h-screen flex flex-col md:flex-row selection:bg-[#4A6B82]/20">
+
+  <!-- Desktop Sidebar -->
+  <aside class="hidden md:flex md:flex-col md:w-64 md:fixed md:inset-y-0 bg-surface border-r border-borderline z-30">
+    <div class="px-6 py-6 border-b border-borderline">
+      <div class="flex items-center gap-2.5">
+        <div class="w-8 h-8 rounded-lg bg-charcoal text-white flex items-center justify-center font-bold text-sm tracking-tighter">LW</div>
+        <div>
+          <h1 class="text-sm font-bold tracking-tight text-charcoal">LIFE &amp; WORK OS</h1>
+          <p class="text-[11px] text-stone">개인 · 현장 · 가족 통합 관리</p>
+        </div>
+      </div>
+    </div>
+
+    <nav id="desktop-nav" class="flex-1 px-3 py-4 space-y-1 overflow-y-auto">
+      <!-- Rendered by JS -->
+    </nav>
+
+    <div class="p-4 border-t border-borderline space-y-2">
+      <button onclick="openBackupModal()" class="w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-medium text-charcoal bg-canvas hover:bg-borderline/50 border border-borderline transition">
+        <span class="flex items-center gap-2">
+          <i data-lucide="hard-drive" class="w-4 h-4 text-slateaccent"></i>
+          기기 백업 &amp; 데이터 관리
+        </span>
+        <span id="sidebar-backup-dot" class="w-2 h-2 rounded-full bg-sage"></span>
+      </button>
+    </div>
+  </aside>
+
+  <!-- Main Content Wrapper -->
+  <div class="flex-1 flex flex-col md:pl-64 min-h-screen pb-20 md:pb-8">
+    <!-- Top Header -->
+    <header class="sticky top-0 z-20 bg-canvas/90 backdrop-blur-md border-b border-borderline px-4 sm:px-8 py-3.5 flex items-center justify-between gap-2 sm:gap-3">
+      <div class="flex items-center gap-2 md:hidden">
+        <div class="w-7 h-7 rounded-lg bg-charcoal text-white flex items-center justify-center font-bold text-xs">LW</div>
+        <span class="font-bold text-sm tracking-tight text-charcoal">LIFE &amp; WORK</span>
+      </div>
+
+      <div class="hidden md:block">
+        <h2 id="page-title" class="text-lg font-bold text-charcoal tracking-tight">종합 대시보드</h2>
+      </div>
+
+      <!-- Month Selector & Device Backup Status Badge -->
+      <div class="flex items-center gap-2">
+        <!-- Real-time Backup Status Badge (Clickable -> Opens Backup Modal) -->
+        <button onclick="openBackupModal()" id="header-backup-badge" class="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl bg-surface border border-borderline hover:border-slateaccent/60 text-[11px] font-medium text-charcoal transition shadow-xs" title="클릭하여 기기 백업 및 복원 관리">
+          <span id="header-backup-dot" class="w-2 h-2 rounded-full bg-sage shrink-0"></span>
+          <span id="header-backup-text" class="truncate max-w-[120px] sm:max-w-[200px]">로컬 자동저장됨</span>
+          <i data-lucide="chevron-right" class="w-3.5 h-3.5 text-stone hidden sm:inline"></i>
+        </button>
+
+        <!-- Global Month Selector -->
+        <div class="flex items-center bg-surface border border-borderline rounded-xl p-1 shadow-xs">
+          <button onclick="changeMonth(-1)" class="p-1.5 rounded-lg hover:bg-canvas text-stone hover:text-charcoal transition" aria-label="이전 달">
+            <i data-lucide="chevron-left" class="w-4 h-4"></i>
+          </button>
+          <span id="current-month-label" class="px-2 sm:px-3 text-xs sm:text-sm font-semibold text-charcoal min-w-[88px] sm:min-w-[104px] text-center">2026년 12월</span>
+          <button onclick="changeMonth(1)" class="p-1.5 rounded-lg hover:bg-canvas text-stone hover:text-charcoal transition" aria-label="다음 달">
+            <i data-lucide="chevron-right" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Dynamic View -->
+    <main id="app-content" class="flex-1 px-4 sm:px-8 py-6 max-w-7xl w-full mx-auto space-y-6">
+      <!-- Rendered dynamically -->
+    </main>
+  </div>
+
+  <!-- Mobile Bottom Navigation -->
+  <nav id="mobile-nav" class="md:hidden fixed bottom-0 inset-x-0 bg-surface/95 backdrop-blur-md border-t border-borderline z-30 flex items-center justify-around px-1 py-1.5 overflow-x-auto no-scrollbar">
+    <!-- Rendered by JS -->
+  </nav>
+
+  <!-- ======================================================================= -->
+  <!-- MODALS -->
+  <!-- ======================================================================= -->
+
+  <!-- 1. Running Day Log Modal -->
+  <div id="running-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-charcoal/40 backdrop-blur-xs p-4">
+    <div class="bg-surface border border-borderline rounded-2xl w-full max-w-sm p-6 shadow-xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 id="running-modal-title" class="text-base font-bold text-charcoal">러닝 기록</h3>
+        <button onclick="closeModal('running-modal')" class="text-stone hover:text-charcoal p-1"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <div class="space-y-3">
+        <div>
+          <label class="block text-xs font-medium text-stone mb-1">거리 (km)</label>
+          <input id="run-km-input" type="number" step="0.1" min="0" placeholder="예: 10.5" class="w-full px-3.5 py-2.5 rounded-xl border border-borderline bg-canvas text-sm focus:outline-none focus:border-slateaccent" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-stone mb-1">메모 (코스 / 훈련 종류)</label>
+          <input id="run-memo-input" type="text" placeholder="예: 한강 10K 존2, 트레드밀" class="w-full px-3.5 py-2.5 rounded-xl border border-borderline bg-canvas text-sm focus:outline-none focus:border-slateaccent" />
+        </div>
+      </div>
+      <div class="flex items-center justify-between pt-2 gap-2">
+        <button onclick="deleteRunLog()" class="px-3.5 py-2 rounded-xl text-xs font-medium text-terracotta hover:bg-terracotta/10 transition">기록 삭제</button>
+        <div class="flex gap-2">
+          <button onclick="closeModal('running-modal')" class="px-4 py-2 rounded-xl text-xs font-medium text-stone hover:bg-canvas transition">취소</button>
+          <button onclick="saveRunLog()" class="px-4 py-2 rounded-xl text-xs font-semibold bg-charcoal text-white hover:bg-charcoal/90 transition">저장</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. Add/Edit Interior Project Modal -->
+  <div id="project-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-charcoal/40 backdrop-blur-xs p-4">
+    <div class="bg-surface border border-borderline rounded-2xl w-full max-w-md p-6 shadow-xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 id="project-modal-title" class="text-base font-bold text-charcoal">새 인테리어 현장 추가</h3>
+        <button onclick="closeModal('project-modal')" class="text-stone hover:text-charcoal p-1"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <input type="hidden" id="proj-edit-id" value="" />
+      <div class="space-y-3">
+        <div>
+          <label class="block text-xs font-medium text-stone mb-1">현장명</label>
+          <input id="proj-name-input" type="text" placeholder="예: 마포 래미안 34평 리모델링" class="w-full px-3.5 py-2.5 rounded-xl border border-borderline bg-canvas text-sm focus:outline-none focus:border-slateaccent" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-medium text-stone mb-1">위치</label>
+            <input id="proj-loc-input" type="text" placeholder="예: 서울 마포구" class="w-full px-3 py-2 rounded-xl border border-borderline bg-canvas text-sm focus:outline-none focus:border-slateaccent" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-stone mb-1">상태</label>
+            <select id="proj-status-input" class="w-full px-3 py-2 rounded-xl border border-borderline bg-canvas text-sm focus:outline-none focus:border-slateaccent">
+              <option value="진행중">진행중</option>
+              <option value="예정">예정</option>
+              <option value="완료">완료</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-medium text-stone mb-1">착공일</label>
+            <input id="proj-start-input" type="date" class="w-full px-3 py-2 rounded-xl border border-borderline bg-canvas text-sm focus:outline-none focus:border-slateaccent" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-stone mb-1">준공예정일</label>
+            <input id="proj-end-input" type="date" class="w-full px-3 py-2 rounded-xl border border-borderline bg-canvas text-sm focus:outline-none focus:border-slateaccent" />
+          </div>
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button onclick="closeModal('project-modal')" class="px-4 py-2 rounded-xl text-xs font-medium text-stone hover:bg-canvas transition">취소</button>
+        <button onclick="saveProjectModal()" class="px-4 py-2 rounded-xl text-xs font-semibold bg-charcoal text-white hover:bg-charcoal/90 transition">저장</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. Device Backup & Data Management Modal (Core Feature) -->
+  <div id="backup-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-charcoal/45 backdrop-blur-xs p-3 sm:p-4">
+    <div class="bg-surface border border-borderline rounded-2xl w-full max-w-2xl max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
+      <!-- Modal Header -->
+      <div class="px-6 py-4 border-b border-borderline flex items-center justify-between bg-canvas/50">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-xl bg-slateaccent/15 text-slateaccent flex items-center justify-center">
+            <i data-lucide="hard-drive" class="w-4 h-4"></i>
+          </div>
+          <div>
+            <h3 class="text-base font-bold text-charcoal">기기 백업 &amp; 데이터 관리</h3>
+            <p class="text-[11px] text-stone">기기 파일 자동 덮어쓰기 · 새 파일 추가 · 병합 복원 · 내부 스냅샷</p>
+          </div>
+        </div>
+        <button onclick="closeModal('backup-modal')" class="p-1.5 rounded-lg text-stone hover:text-charcoal hover:bg-canvas transition">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <!-- Modal Scrollable Body -->
+      <div class="p-5 sm:p-6 overflow-y-auto space-y-5">
+        <!-- Section 1: File System Access API Auto-Save -->
+        <div class="p-4 rounded-xl bg-canvas border border-borderline space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <span class="text-xs font-bold text-charcoal">1. 기기 백업 파일 자동 덮어쓰기</span>
+              <span id="fs-status-pill" class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-surface border border-borderline text-stone">미연결</span>
+            </div>
+            <span id="fs-last-saved" class="text-[11px] text-stone">마지막 저장: -</span>
+          </div>
+
+          <p id="fs-env-notice" class="text-[11px] text-stone leading-relaxed">
+            기기의 <code class="px-1 py-0.5 bg-surface rounded border border-borderline text-charcoal">.json</code> 파일을 한 번 연결해 두면, 데이터를 수정할 때마다(1초 후) 해당 파일에 자동으로 덮어쓰기 저장됩니다.
+          </p>
+
+          <div class="flex flex-wrap gap-2">
+            <button onclick="connectNewBackupFile()" class="px-3.5 py-2 rounded-xl bg-charcoal text-white text-xs font-semibold hover:bg-charcoal/90 transition flex items-center gap-1.5">
+              <i data-lucide="file-plus-2" class="w-3.5 h-3.5"></i>
+              새 백업 파일 연결 (자동 덮어쓰기)
+            </button>
+            <button onclick="connectExistingBackupFile()" class="px-3.5 py-2 rounded-xl bg-surface border border-borderline text-charcoal text-xs font-medium hover:bg-canvas transition flex items-center gap-1.5">
+              <i data-lucide="folder-open" class="w-3.5 h-3.5"></i>
+              기존 파일 선택 연결
+            </button>
+            <button id="btn-reconnect-handle" onclick="reconnectSavedHandle()" class="hidden px-3.5 py-2 rounded-xl bg-slateaccent text-white text-xs font-semibold hover:bg-slateaccent/90 transition flex items-center gap-1.5">
+              <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+              이전 파일 다시 연결 (<span id="saved-handle-name"></span>)
+            </button>
+            <button id="btn-disconnect-handle" onclick="disconnectBackupFile()" class="hidden px-3 py-2 rounded-xl text-xs font-medium text-terracotta hover:bg-terracotta/10 transition">
+              연결 해제
+            </button>
+          </div>
+        </div>
+
+        <!-- Section 2: Manual Save (Overwrite vs Add New File) -->
+        <div class="p-4 rounded-xl bg-canvas border border-borderline space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-charcoal">2. 수동 백업 저장 (덮어쓰기 / 새 파일 추가)</span>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <button onclick="manualOverwriteSave()" class="p-3 rounded-xl bg-surface border border-borderline hover:border-charcoal text-left transition flex items-center gap-3">
+              <div class="w-8 h-8 rounded-lg bg-slateaccent/10 text-slateaccent flex items-center justify-center shrink-0">
+                <i data-lucide="save" class="w-4 h-4"></i>
+              </div>
+              <div>
+                <div class="text-xs font-bold text-charcoal">지금 파일에 덮어쓰기 저장</div>
+                <div class="text-[10px] text-stone mt-0.5">연결된 파일에 즉시 덮어쓰기 (미연결 시 다운로드)</div>
+              </div>
+            </button>
+            <button onclick="manualAddNewBackupFile()" class="p-3 rounded-xl bg-surface border border-borderline hover:border-charcoal text-left transition flex items-center gap-3">
+              <div class="w-8 h-8 rounded-lg bg-sage/10 text-sage flex items-center justify-center shrink-0">
+                <i data-lucide="file-down" class="w-4 h-4"></i>
+              </div>
+              <div>
+                <div class="text-xs font-bold text-charcoal">새 백업 파일로 추가 저장</div>
+                <div class="text-[10px] text-stone mt-0.5">날짜·시각이 붙은 별도 파일로 기기에 추가</div>
+              </div>
+            </button>
+          </div>
+
+          <!-- Optional Auto-Download Toggle -->
+          <div class="flex items-center justify-between pt-2 border-t border-borderline/70">
+            <div>
+              <span class="text-xs font-medium text-charcoal">변경 시 자동 파일 다운로드 모드</span>
+              <p class="text-[10px] text-stone">파일 연결이 불가한 환경에서 변경 시마다 백업 파일을 자동 다운로드합니다 (기본 OFF)</p>
+            </div>
+            <label class="relative inline-flex items-center cursor-pointer shrink-0 ml-3">
+              <input id="auto-download-toggle" type="checkbox" onchange="toggleAutoDownload(this.checked)" class="sr-only peer" />
+              <div class="w-9 h-5 bg-borderline rounded-full peer peer-checked:bg-slateaccent after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:after:translate-x-4"></div>
+            </label>
+          </div>
+        </div>
+
+        <!-- Section 3: Import Backup (Overwrite vs Merge Preview) -->
+        <div class="p-4 rounded-xl bg-canvas border border-borderline space-y-3">
+          <div>
+            <span class="text-xs font-bold text-charcoal">3. 백업 파일 불러오기 (덮어쓰기 / 기존 데이터에 추가·병합)</span>
+            <p class="text-[11px] text-stone mt-0.5">기기의 <code class="text-charcoal">.json</code> 백업 파일을 선택하면 항목별 건수를 먼저 확인한 뒤 <strong>덮어쓰기</strong> 또는 <strong>추가(병합)</strong>를 선택할 수 있습니다.</p>
+          </div>
+          <label class="flex items-center justify-center gap-2 w-full py-3 px-4 rounded-xl border-2 border-dashed border-borderline bg-surface hover:border-slateaccent text-xs font-semibold text-charcoal cursor-pointer transition">
+            <i data-lucide="upload" class="w-4 h-4 text-slateaccent"></i>
+            기기에서 백업 파일(.json) 선택하기
+            <input id="import-file-input" type="file" accept=".json" onchange="handleImportFileSelect(event)" class="hidden" />
+          </label>
+        </div>
+
+        <!-- Section 4: IndexedDB Auto Snapshots History -->
+        <div class="p-4 rounded-xl bg-canvas border border-borderline space-y-3">
+          <div class="flex items-center justify-between">
+            <div>
+              <span class="text-xs font-bold text-charcoal">4. 기기 내부 자동 스냅샷 히스토리 (최근 20개)</span>
+              <p class="text-[11px] text-stone">브라우저 IndexedDB에 변경 시점마다 자동 보관됩니다.</p>
+            </div>
+            <button onclick="createManualSnapshot()" class="px-2.5 py-1.5 rounded-lg bg-surface border border-borderline text-[11px] font-medium text-charcoal hover:bg-borderline/40 transition">
+              + 지금 스냅샷 찍기
+            </button>
+          </div>
+          <div id="snapshot-list" class="space-y-2 max-h-52 overflow-y-auto pr-1">
+            <!-- Rendered by JS -->
+          </div>
+        </div>
+
+        <!-- Section 5: Sample Data & Reset -->
+        <div class="p-4 rounded-xl bg-terracotta/5 border border-terracotta/20 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <span class="text-xs font-bold text-terracotta">샘플 데이터 / 초기화</span>
+            <p class="text-[11px] text-stone">2026년 11~12월 샘플 데이터를 불러오거나 빈 상태로 시작합니다.</p>
+          </div>
+          <div class="flex gap-2 shrink-0">
+            <button onclick="resetToSampleData()" class="px-3 py-2 rounded-xl border border-slateaccent text-slateaccent text-xs font-semibold hover:bg-slateaccent hover:text-white transition">샘플 불러오기</button>
+            <button onclick="openClearConfirmModal()" class="px-3 py-2 rounded-xl border border-terracotta text-terracotta text-xs font-semibold hover:bg-terracotta hover:text-white transition">전체 초기화</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4. Import Preview Modal (Overwrite vs Merge) -->
+  <div id="import-preview-modal" class="fixed inset-0 z-[60] hidden items-center justify-center bg-charcoal/50 backdrop-blur-xs p-4">
+    <div class="bg-surface border border-borderline rounded-2xl w-full max-w-md p-6 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold text-charcoal">백업 파일 적용 방식 선택</h3>
+        <button onclick="closeModal('import-preview-modal')" class="text-stone hover:text-charcoal p-1"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <p id="import-preview-filename" class="text-xs text-stone bg-canvas px-3 py-2 rounded-lg border border-borderline truncate"></p>
+
+      <!-- Counts Grid -->
+      <div id="import-preview-counts" class="grid grid-cols-3 gap-2 text-center">
+        <!-- Rendered by JS -->
+      </div>
+
+      <div class="space-y-2.5 pt-2">
+        <button onclick="applyPendingImport('merge')" class="w-full p-3.5 rounded-xl bg-sage text-white text-left hover:bg-sage/90 transition">
+          <div class="text-xs font-bold flex items-center gap-1.5">
+            <i data-lucide="git-merge" class="w-4 h-4"></i>
+            기존 데이터에 추가 (병합) — 추천
+          </div>
+          <div class="text-[10px] text-white/85 mt-0.5">현재 기록을 유지하면서 백업 파일의 새로운 항목만 중복 없이 추가합니다.</div>
+        </button>
+
+        <button onclick="applyPendingImport('overwrite')" class="w-full p-3.5 rounded-xl bg-surface border border-terracotta text-terracotta text-left hover:bg-terracotta hover:text-white transition group">
+          <div class="text-xs font-bold flex items-center gap-1.5">
+            <i data-lucide="replace" class="w-4 h-4"></i>
+            완전 덮어쓰기
+          </div>
+          <div class="text-[10px] text-stone group-hover:text-white/85 mt-0.5">현재 데이터를 모두 지우고 선택한 백업 파일 내용으로 교체합니다.</div>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 5. Clear All Confirmation Modal (No native confirm()) -->
+  <div id="clear-confirm-modal" class="fixed inset-0 z-[60] hidden items-center justify-center bg-charcoal/50 backdrop-blur-xs p-4">
+    <div class="bg-surface border border-borderline rounded-2xl w-full max-w-sm p-6 shadow-2xl space-y-4">
+      <h3 class="text-base font-bold text-terracotta">전체 데이터를 초기화할까요?</h3>
+      <p class="text-xs text-stone leading-relaxed">모든 기록이 빈 상태로 초기화됩니다. (초기화 직전 상태는 내부 스냅샷에 자동 보관됩니다.)</p>
+      <div class="flex justify-end gap-2 pt-2">
+        <button onclick="closeModal('clear-confirm-modal')" class="px-4 py-2 rounded-xl text-xs font-medium text-stone hover:bg-canvas transition">취소</button>
+        <button onclick="confirmClearAllData()" class="px-4 py-2 rounded-xl text-xs font-semibold bg-terracotta text-white hover:bg-terracotta/90 transition">초기화 실행</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-20 md:bottom-6 right-4 md:right-6 z-[70] transform translate-y-4 opacity-0 pointer-events-none transition-all duration-300 bg-charcoal text-white text-xs font-medium px-4 py-3 rounded-xl shadow-lg max-w-sm">
+    저장되었습니다.
+  </div>
+
+  <!-- ======================================================================= -->
+  <!-- MAIN APPLICATION SCRIPT -->
+  <!-- ======================================================================= -->
+  <script>
+    // =========================================================================
+    // 1. CONSTANTS & SAMPLE DATA
+    // =========================================================================
+    const TABS = [
+      { id: 'today', label: '오늘', short: '오늘', icon: 'sun' },
+      { id: 'dashboard', label: '종합 대시보드', short: '대시보드', icon: 'layout-dashboard' },
+      { id: 'running', label: '러닝 트래커', short: '러닝', icon: 'footprints' },
+      { id: 'todo', label: '오늘의 할일', short: '할일', icon: 'check-circle-2' },
+      { id: 'selfdev', label: '자기계발', short: '자기계발', icon: 'book-open' },
+      { id: 'interior', label: '인테리어 현장', short: '현장', icon: 'building-2' },
+      { id: 'taeo', label: '태오 학습·놀이', short: '태오', icon: 'smile' },
+      { id: 'ledger', label: '가계부', short: '가계부', icon: 'wallet' }
+    ];
+
+    const DEFAULT_STAGES = ['철거', '설비/방수', '목공', '전기/조명', '타일/도장', '필름/도배', '가구/집기', '마감/청소'];
+    const LEDGER_CATEGORIES = ['식비', '주거/고정비', '육아/교육', '교통/차량', '건강/운동', '생활/쇼핑', '여가', '기타'];
+    const LOCAL_STORAGE_KEY = 'life_work_os_data_v2';
+
+    function createSampleData() {
+      return { version: 2, runningTargets: {}, runningLogs: {}, todos: [],
+        selfDevItems: [{ id: 'sd1', name: '독서', target: 30, unit: '분' }, { id: 'sd2', name: '영어 쉐도잉', target: 20, unit: '분' }, { id: 'sd3', name: '근력운동', target: 1, unit: '회' }],
+        selfDevLogs: {}, projects: [], taeoLogs: {}, ledgerBudgets: {}, ledgerTransactions: [], historicalMetrics: {} };
+    }
+
+    // =========================================================================
+    // 2. APPLICATION STATE
+    // =========================================================================
+    let appData = createSampleData();
+    let activeTab = 'today';
+    let currentMonth = '2026-12';
+    let selectedTodoDate = '2026-12-27';
+    let selectedSelfDevDate = '2026-12-27';
+    let selectedTaeoDate = '2026-12-27';
+    let selectedRunDate = null;
+    let ledgerFilterCat = '전체';
+    let trendVisibleKeys = { running: true, todo: true, selfdev: true, interior: true, taeo: true, budget: true };
+    const chartInstances = {};
+
+    // Device Backup State
+    let fileHandle = null;
+    let savedHandleFromIDB = null;
+    let autoDownloadEnabled = false;
+    try { autoDownloadEnabled = localStorage.getItem('lwos_auto_download') === '1'; } catch (e) {}
+    let fileSaveTimer = null;
+    let snapshotTimer = null;
+    let lastSavedTimeStr = '';
+    let pendingImportData = null;
+    let pendingImportName = '';
+    let isFSApiSupported = typeof window.showSaveFilePicker === 'function';
+
+    // =========================================================================
+    // 3. INDEXEDDB HELPER (Handles, Snapshots, Local Data)
+    // =========================================================================
+    const IDB_NAME = 'LifeWorkOS_DB';
+    const IDB_VERSION = 1;
+
+    function openIDB() {
+      return new Promise((resolve, reject) => {
+        try {
+          const req = indexedDB.open(IDB_NAME, IDB_VERSION);
+          req.onupgradeneeded = (e) => {
+            const db = e.target.result;
+            if (!db.objectStoreNames.contains('handles')) db.createObjectStore('handles');
+            if (!db.objectStoreNames.contains('snapshots')) db.createObjectStore('snapshots', { keyPath: 'id' });
+            if (!db.objectStoreNames.contains('kv')) db.createObjectStore('kv');
+          };
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => reject(req.error);
+        } catch (err) {
+          reject(err);
+        }
+      });
+    }
+
+    async function idbPut(storeName, value, key) {
+      try {
+        const db = await openIDB();
+        return new Promise((resolve, reject) => {
+          const tx = db.transaction(storeName, 'readwrite');
+          const store = tx.objectStore(storeName);
+          const req = key !== undefined ? store.put(value, key) : store.put(value);
+          tx.oncomplete = () => resolve(true);
+          tx.onerror = () => reject(tx.error);
+        });
+      } catch (e) {
+        console.warn('IDB put error:', e);
+        return false;
+      }
+    }
+
+    async function idbGet(storeName, key) {
+      try {
+        const db = await openIDB();
+        return new Promise((resolve, reject) => {
+          const tx = db.transaction(storeName, 'readonly');
+          const req = tx.objectStore(storeName).get(key);
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => reject(req.error);
+        });
+      } catch (e) {
+        return null;
+      }
+    }
+
+    async function idbDelete(storeName, key) {
+      try {
+        const db = await openIDB();
+        return new Promise((resolve, reject) => {
+          const tx = db.transaction(storeName, 'readwrite');
+          tx.objectStore(storeName).delete(key);
+          tx.oncomplete = () => resolve(true);
+          tx.onerror = () => reject(tx.error);
+        });
+      } catch (e) {
+        return false;
+      }
+    }
+
+    async function idbGetAll(storeName) {
+      try {
+        const db = await openIDB();
+        return new Promise((resolve, reject) => {
+          const tx = db.transaction(storeName, 'readonly');
+          const req = tx.objectStore(storeName).getAll();
+          req.onsuccess = () => resolve(req.result || []);
+          req.onerror = () => reject(req.error);
+        });
+      } catch (e) {
+        return [];
+      }
+    }
+
+    // =========================================================================
+    // 4. PERSISTENCE, AUTO-SAVE TO DEVICE FILE & SNAPSHOTS
+    // =========================================================================
+    function getTimeHHMMSS() {
+      const now = new Date();
+      return now.toTimeString().slice(0, 8);
+    }
+
+    function getTimestampForFilename() {
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = String(now.getMonth() + 1).padStart(2, '0');
+      const d = String(now.getDate()).padStart(2, '0');
+      const hh = String(now.getHours()).padStart(2, '0');
+      const mm = String(now.getMinutes()).padStart(2, '0');
+      return `${y}${m}${d}_${hh}${mm}`;
+    }
+
+    function updateBackupStatusUI(mode, customText) {
+      const dot = document.getElementById('header-backup-dot');
+      const text = document.getElementById('header-backup-text');
+      const sideDot = document.getElementById('sidebar-backup-dot');
+      const pill = document.getElementById('fs-status-pill');
+      const lastSavedEl = document.getElementById('fs-last-saved');
+
+      const timeStr = lastSavedTimeStr || getTimeHHMMSS();
+
+      if (mode === 'file-connected') {
+        if (dot) dot.className = 'w-2 h-2 rounded-full bg-sage shrink-0';
+        if (sideDot) sideDot.className = 'w-2 h-2 rounded-full bg-sage';
+        if (text) text.textContent = customText || `파일 자동저장됨 ${timeStr}`;
+        if (pill) {
+          pill.className = 'px-2 py-0.5 rounded-full text-[10px] font-semibold bg-sage/15 text-sage';
+          pill.textContent = `연결됨: ${fileHandle ? fileHandle.name : ''}`;
+        }
+      } else if (mode === 'saving') {
+        if (dot) dot.className = 'w-2 h-2 rounded-full bg-ochre animate-pulse shrink-0';
+        if (sideDot) sideDot.className = 'w-2 h-2 rounded-full bg-ochre animate-pulse';
+        if (text) text.textContent = '파일 저장 중...';
+      } else {
+        if (dot) dot.className = 'w-2 h-2 rounded-full bg-slateaccent shrink-0';
+        if (sideDot) sideDot.className = 'w-2 h-2 rounded-full bg-slateaccent';
+        if (text) text.textContent = customText || `로컬 자동저장됨 ${timeStr}`;
+        if (pill) {
+          pill.className = 'px-2 py-0.5 rounded-full text-[10px] font-semibold bg-surface border border-borderline text-stone';
+          pill.textContent = isFSApiSupported ? '미연결 (로컬 저장 중)' : '로컬+다운로드 모드';
+        }
+      }
+
+      if (lastSavedEl) {
+        lastSavedEl.textContent = `마지막 저장: ${timeStr}`;
+      }
+
+      // Toggle reconnect / disconnect buttons
+      const btnReconnect = document.getElementById('btn-reconnect-handle');
+      const btnDisconnect = document.getElementById('btn-disconnect-handle');
+      const handleNameSpan = document.getElementById('saved-handle-name');
+      if (btnDisconnect) btnDisconnect.classList.toggle('hidden', !fileHandle);
+      if (btnReconnect) {
+        const showReconnect = !fileHandle && !!savedHandleFromIDB && isFSApiSupported;
+        btnReconnect.classList.toggle('hidden', !showReconnect);
+        if (showReconnect && handleNameSpan) handleNameSpan.textContent = savedHandleFromIDB.name || '백업파일';
+      }
+    }
+
+    async function writeToConnectedFile() {
+      if (!fileHandle) return false;
+      try {
+        updateBackupStatusUI('saving');
+        const writable = await fileHandle.createWritable();
+        await writable.write(JSON.stringify(appData, null, 2));
+        await writable.close();
+        lastSavedTimeStr = getTimeHHMMSS();
+        updateBackupStatusUI('file-connected');
+        return true;
+      } catch (err) {
+        console.warn('File write error:', err);
+        fileHandle = null;
+        updateBackupStatusUI('local', '파일 권한 만료 (로컬 저장됨)');
+        showToast('연결된 파일 쓰기 권한이 만료되었습니다. 다시 연결해 주세요.');
+        return false;
+      }
+    }
+
+    async function saveAutoSnapshot(label = '자동 스냅샷') {
+      try {
+        const snap = {
+          id: Date.now(),
+          timestamp: new Date().toLocaleString('ko-KR'),
+          label,
+          data: JSON.stringify(appData)
+        };
+        await idbPut('snapshots', snap);
+        // Keep only latest 20 snapshots
+        const all = await idbGetAll('snapshots');
+        if (all.length > 20) {
+          all.sort((a, b) => a.id - b.id);
+          const toDelete = all.slice(0, all.length - 20);
+          for (const item of toDelete) {
+            await idbDelete('snapshots', item.id);
+          }
+        }
+      } catch (e) {
+        console.warn('Snapshot save failed:', e);
+      }
+    }
+
+    function persistData(reason = '데이터 변경') {
+      // 1. Immediate LocalStorage + IndexedDB save
+      try {
+        localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(appData));
+      } catch (e) {}
+      idbPut('kv', JSON.stringify(appData), 'main_data');
+
+      lastSavedTimeStr = getTimeHHMMSS();
+
+      // 2. Debounced File System Access API Auto-Overwrite (1s)
+      if (fileHandle) {
+        clearTimeout(fileSaveTimer);
+        updateBackupStatusUI('saving');
+        fileSaveTimer = setTimeout(() => {
+          writeToConnectedFile();
+        }, 1000);
+      } else {
+        updateBackupStatusUI('local');
+        // Optional Auto-Download Mode (OFF by default)
+        if (autoDownloadEnabled) {
+          clearTimeout(fileSaveTimer);
+          fileSaveTimer = setTimeout(() => {
+            downloadJSONFile(appData, `life-work-os-backup.json`);
+          }, 1200);
+        }
+      }
+
+      // 3. Debounced IndexedDB Snapshot (2.5s)
+      clearTimeout(snapshotTimer);
+      snapshotTimer = setTimeout(() => {
+        saveAutoSnapshot(reason);
+      }, 2500);
+    }
+
+    function downloadJSONFile(dataObj, filename) {
+      const blob = new Blob([JSON.stringify(dataObj, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    // --- File System Access API Handlers (with full try-catch fallback) ---
+    window.connectNewBackupFile = async function() {
+      if (!window.showSaveFilePicker) {
+        showToast('현재 브라우저에서는 파일 직접 연결을 지원하지 않습니다. 수동 다운로드 및 내부 스냅샷을 이용해 주세요.');
+        return;
+      }
+      try {
+        const handle = await window.showSaveFilePicker({
+          suggestedName: 'life-work-os-backup.json',
+          types: [{ description: 'JSON 백업 파일', accept: { 'application/json': ['.json'] } }]
+        });
+        fileHandle = handle;
+        savedHandleFromIDB = handle;
+        await idbPut('handles', handle, 'backup_file');
+        const ok = await writeToConnectedFile();
+        if (ok) showToast(`'${handle.name}' 파일에 자동 덮어쓰기가 연결되었습니다.`);
+      } catch (err) {
+        if (err.name === 'AbortError') return;
+        isFSApiSupported = false;
+        handleFSFallbackNotice();
+        showToast('보안 환경(iframe 등) 제한으로 로컬 자동저장 + 다운로드 모드로 동작합니다.');
+      }
+    };
+
+    window.connectExistingBackupFile = async function() {
+      if (!window.showOpenFilePicker) {
+        showToast('현재 브라우저에서는 파일 직접 연결을 지원하지 않습니다.');
+        return;
+      }
+      try {
+        const [handle] = await window.showOpenFilePicker({
+          types: [{ description: 'JSON 백업 파일', accept: { 'application/json': ['.json'] } }]
+        });
+        const perm = await handle.requestPermission({ mode: 'readwrite' });
+        if (perm !== 'granted') return showToast('파일 쓰기 권한이 거부되었습니다.');
+        fileHandle = handle;
+        savedHandleFromIDB = handle;
+        await idbPut('handles', handle, 'backup_file');
+        await writeToConnectedFile();
+        showToast(`'${handle.name}' 파일에 자동 덮어쓰기가 연결되었습니다.`);
+      } catch (err) {
+        if (err.name === 'AbortError') return;
+        isFSApiSupported = false;
+        handleFSFallbackNotice();
+        showToast('보안 환경 제한으로 파일 직접 연결이 불가합니다. 아래 수동 백업/불러오기를 사용해 주세요.');
+      }
+    };
+
+    window.reconnectSavedHandle = async function() {
+      if (!savedHandleFromIDB) return;
+      try {
+        const perm = await savedHandleFromIDB.requestPermission({ mode: 'readwrite' });
+        if (perm === 'granted') {
+          fileHandle = savedHandleFromIDB;
+          await writeToConnectedFile();
+          showToast(`'${fileHandle.name}' 파일이 다시 연결되었습니다.`);
+        } else {
+          showToast('권한이 허용되지 않았습니다.');
+        }
+      } catch (err) {
+        showToast('다시 연결할 수 없습니다. 새 파일로 연결해 주세요.');
+      }
+    };
+
+    window.disconnectBackupFile = async function() {
+      fileHandle = null;
+      savedHandleFromIDB = null;
+      await idbDelete('handles', 'backup_file');
+      updateBackupStatusUI('local');
+      showToast('기기 파일 자동 덮어쓰기 연결이 해제되었습니다.');
+    };
+
+    function handleFSFallbackNotice() {
+      const notice = document.getElementById('fs-env-notice');
+      if (notice && !isFSApiSupported) {
+        notice.innerHTML = `<span class="text-terracotta font-medium">안내:</span> 현재 환경(모바일 또는 보안 프레임)에서는 기기 파일 직접 덮어쓰기가 제한되어 <strong>로컬 자동저장 + 원클릭 다운로드 + 내부 스냅샷</strong> 모드로 안전하게 동작합니다.`;
+      }
+      updateBackupStatusUI(fileHandle ? 'file-connected' : 'local');
+    }
+
+    // --- Manual Save (Overwrite vs Add New File) ---
+    window.manualOverwriteSave = async function() {
+      if (fileHandle) {
+        const ok = await writeToConnectedFile();
+        if (ok) showToast(`'${fileHandle.name}'에 즉시 덮어쓰기 저장되었습니다.`);
+      } else {
+        downloadJSONFile(appData, 'life-work-os-backup.json');
+        showToast('life-work-os-backup.json 파일로 다운로드되었습니다.');
+      }
+    };
+
+    window.manualAddNewBackupFile = function() {
+      const fname = `life-work-os_${getTimestampForFilename()}.json`;
+      downloadJSONFile(appData, fname);
+      showToast(`새 백업 파일(${fname})이 추가 저장되었습니다.`);
+    };
+
+    window.toggleAutoDownload = function(checked) {
+      autoDownloadEnabled = checked;
+      try { localStorage.setItem('lwos_auto_download', checked ? '1' : '0'); } catch (e) {}
+      showToast(checked ? '변경 시 자동 파일 다운로드가 켜졌습니다.' : '자동 파일 다운로드가 꺼졌습니다.');
+    };
+
+    // --- Import Backup (Preview -> Overwrite vs Merge) ---
+    function countDataItems(d) {
+      const runCount = Object.keys(d.runningLogs || {}).length;
+      const todoCount = (d.todos || []).length;
+      const sdCount = (d.selfDevItems || []).length;
+      const projCount = (d.projects || []).length;
+      const taeoCount = Object.keys(d.taeoLogs || {}).length;
+      const ledgerCount = (d.ledgerTransactions || []).length;
+      return { runCount, todoCount, sdCount, projCount, taeoCount, ledgerCount };
+    }
+
+    window.handleImportFileSelect = function(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (evt) => {
+        try {
+          const parsed = JSON.parse(evt.target.result);
+          if (!parsed || typeof parsed !== 'object' || (!parsed.runningLogs && !parsed.todos && !parsed.ledgerTransactions)) {
+            showToast('올바른 LIFE & WORK OS 백업 파일이 아닙니다.');
+            return;
+          }
+          openImportPreviewModal(parsed, file.name);
+        } catch (err) {
+          showToast('JSON 파일을 읽는 중 오류가 발생했습니다.');
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = '';
+    };
+
+    function openImportPreviewModal(parsedData, sourceName) {
+      pendingImportData = parsedData;
+      pendingImportName = sourceName;
+      const c = countDataItems(parsedData);
+
+      document.getElementById('import-preview-filename').textContent = `선택된 백업: ${sourceName}`;
+      document.getElementById('import-preview-counts').innerHTML = `
+        <div class="p-2.5 rounded-xl bg-canvas border border-borderline"><div class="text-[10px] text-stone">러닝 기록</div><div class="text-sm font-bold text-charcoal">${c.runCount}일</div></div>
+        <div class="p-2.5 rounded-xl bg-canvas border border-borderline"><div class="text-[10px] text-stone">할일</div><div class="text-sm font-bold text-charcoal">${c.todoCount}건</div></div>
+        <div class="p-2.5 rounded-xl bg-canvas border border-borderline"><div class="text-[10px] text-stone">자기계발</div><div class="text-sm font-bold text-charcoal">${c.sdCount}개</div></div>
+        <div class="p-2.5 rounded-xl bg-canvas border border-borderline"><div class="text-[10px] text-stone">인테리어 현장</div><div class="text-sm font-bold text-charcoal">${c.projCount}곳</div></div>
+        <div class="p-2.5 rounded-xl bg-canvas border border-borderline"><div class="text-[10px] text-stone">태오 기록</div><div class="text-sm font-bold text-charcoal">${c.taeoCount}일</div></div>
+        <div class="p-2.5 rounded-xl bg-canvas border border-borderline"><div class="text-[10px] text-stone">가계부</div><div class="text-sm font-bold text-charcoal">${c.ledgerCount}건</div></div>
+      `;
+
+      const modal = document.getElementById('import-preview-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      lucide.createIcons();
+    }
+
+    function mergeBackupData(current, incoming) {
+      const added = { running: 0, todo: 0, selfdev: 0, interior: 0, taeo: 0, ledger: 0 };
+
+      // 1. Running targets & logs (add missing dates)
+      current.runningTargets = { ...(incoming.runningTargets || {}), ...(current.runningTargets || {}) };
+      Object.entries(incoming.runningLogs || {}).forEach(([date, log]) => {
+        if (!current.runningLogs[date]) {
+          current.runningLogs[date] = log;
+          added.running++;
+        }
+      });
+
+      // 2. Todos (dedup by id or originalDate + text)
+      const todoKeys = new Set(current.todos.map(t => `${t.originalDate}|${t.text}`));
+      const todoIds = new Set(current.todos.map(t => t.id));
+      (incoming.todos || []).forEach(t => {
+        const key = `${t.originalDate}|${t.text}`;
+        if (!todoIds.has(t.id) && !todoKeys.has(key)) {
+          current.todos.push(t);
+          todoIds.add(t.id);
+          todoKeys.add(key);
+          added.todo++;
+        }
+      });
+
+      // 3. Self-Dev items & logs
+      const sdIds = new Set(current.selfDevItems.map(i => i.id));
+      const sdNames = new Set(current.selfDevItems.map(i => i.name));
+      (incoming.selfDevItems || []).forEach(item => {
+        if (!sdIds.has(item.id) && !sdNames.has(item.name)) {
+          current.selfDevItems.push(item);
+          sdIds.add(item.id);
+          added.selfdev++;
+        }
+      });
+      Object.entries(incoming.selfDevLogs || {}).forEach(([date, logs]) => {
+        if (!current.selfDevLogs[date]) {
+          current.selfDevLogs[date] = { ...logs };
+        } else {
+          Object.entries(logs).forEach(([k, v]) => {
+            if (current.selfDevLogs[date][k] === undefined) current.selfDevLogs[date][k] = v;
+          });
+        }
+      });
+
+      // 4. Interior Projects (dedup by id or name)
+      const projIds = new Set(current.projects.map(p => p.id));
+      const projNames = new Set(current.projects.map(p => p.name));
+      (incoming.projects || []).forEach(p => {
+        if (!projIds.has(p.id) && !projNames.has(p.name)) {
+          current.projects.push(p);
+          projIds.add(p.id);
+          added.interior++;
+        }
+      });
+
+      // 5. Taeo logs (merge by date, dedup activities)
+      Object.entries(incoming.taeoLogs || {}).forEach(([date, log]) => {
+        if (!current.taeoLogs[date]) {
+          current.taeoLogs[date] = log;
+          added.taeo++;
+        } else {
+          const curL = current.taeoLogs[date].learning || [];
+          const curP = current.taeoLogs[date].play || [];
+          const lIds = new Set(curL.map(x => x.id));
+          const pIds = new Set(curP.map(x => x.id));
+          let dayAdded = false;
+          (log.learning || []).forEach(x => { if (!lIds.has(x.id)) { curL.push(x); dayAdded = true; } });
+          (log.play || []).forEach(x => { if (!pIds.has(x.id)) { curP.push(x); dayAdded = true; } });
+          if (dayAdded) added.taeo++;
+        }
+      });
+
+      // 6. Ledger budgets & transactions (dedup by id or date+amount+memo)
+      current.ledgerBudgets = { ...(incoming.ledgerBudgets || {}), ...(current.ledgerBudgets || {}) };
+      const txIds = new Set(current.ledgerTransactions.map(t => t.id));
+      const txKeys = new Set(current.ledgerTransactions.map(t => `${t.date}|${t.amount}|${t.memo}`));
+      (incoming.ledgerTransactions || []).forEach(t => {
+        const key = `${t.date}|${t.amount}|${t.memo}`;
+        if (!txIds.has(t.id) && !txKeys.has(key)) {
+          current.ledgerTransactions.push(t);
+          txIds.add(t.id);
+          txKeys.add(key);
+          added.ledger++;
+        }
+      });
+
+      return added;
+    }
+
+    window.applyPendingImport = async function(mode) {
+      if (!pendingImportData) return;
+      await saveAutoSnapshot(`불러오기(${mode === 'merge' ? '병합' : '덮어쓰기'}) 직전 백업`);
+
+      if (mode === 'overwrite') {
+        appData = JSON.parse(JSON.stringify(pendingImportData));
+        persistData('백업 덮어쓰기 복원');
+        closeModal('import-preview-modal');
+        closeModal('backup-modal');
+        renderAll();
+        showToast('백업 파일 내용으로 완전히 덮어쓰기 완료되었습니다.');
+      } else {
+        const added = mergeBackupData(appData, pendingImportData);
+        persistData('백업 데이터 병합');
+        closeModal('import-preview-modal');
+        closeModal('backup-modal');
+        renderAll();
+        const total = Object.values(added).reduce((a, b) => a + b, 0);
+        showToast(`병합 완료! 총 ${total}건 추가 (러닝 ${added.running}, 할일 ${added.todo}, 현장 ${added.interior}, 태오 ${added.taeo}, 가계부 ${added.ledger})`);
+      }
+      pendingImportData = null;
+    };
+
+    // --- Snapshot History UI ---
+    async function renderSnapshotList() {
+      const listEl = document.getElementById('snapshot-list');
+      if (!listEl) return;
+      const snaps = await idbGetAll('snapshots');
+      snaps.sort((a, b) => b.id - a.id);
+
+      if (snaps.length === 0) {
+        listEl.innerHTML = `<p class="text-xs text-stone py-4 text-center">아직 저장된 자동 스냅샷이 없습니다.</p>`;
+        return;
+      }
+
+      listEl.innerHTML = snaps.map(s => `
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-2.5 rounded-xl bg-surface border border-borderline">
+          <div class="min-w-0">
+            <div class="text-xs font-semibold text-charcoal truncate">${s.timestamp}</div>
+            <div class="text-[10px] text-stone truncate">${s.label || '자동 스냅샷'}</div>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button onclick="restoreSnapshot(${s.id}, 'overwrite')" class="px-2 py-1 rounded-lg bg-canvas border border-borderline text-[10px] font-medium text-charcoal hover:bg-terracotta hover:text-white hover:border-terracotta transition">덮어쓰기</button>
+            <button onclick="restoreSnapshot(${s.id}, 'merge')" class="px-2 py-1 rounded-lg bg-canvas border border-borderline text-[10px] font-medium text-sage hover:bg-sage hover:text-white hover:border-sage transition">추가(병합)</button>
+            <button onclick="downloadSnapshot(${s.id})" class="p-1 rounded-lg text-stone hover:text-charcoal hover:bg-canvas transition" title="파일로 다운로드">
+              <i data-lucide="download" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
+        </div>
+      `).join('');
+      lucide.createIcons();
+    }
+
+    window.createManualSnapshot = async function() {
+      await saveAutoSnapshot('수동 스냅샷');
+      await renderSnapshotList();
+      showToast('현재 시점의 스냅샷이 저장되었습니다.');
+    };
+
+    window.restoreSnapshot = async function(id, mode) {
+      const snap = await idbGet('snapshots', id);
+      if (!snap || !snap.data) return;
+      try {
+        const parsed = JSON.parse(snap.data);
+        pendingImportData = parsed;
+        pendingImportName = `스냅샷 (${snap.timestamp})`;
+        await applyPendingImport(mode);
+      } catch (e) {
+        showToast('스냅샷을 복원할 수 없습니다.');
+      }
+    };
+
+    window.downloadSnapshot = async function(id) {
+      const snap = await idbGet('snapshots', id);
+      if (!snap || !snap.data) return;
+      downloadJSONFile(JSON.parse(snap.data), `life-work-os-snapshot_${id}.json`);
+      showToast('스냅샷 파일이 다운로드되었습니다.');
+    };
+
+    window.openBackupModal = async function() {
+      const modal = document.getElementById('backup-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      document.getElementById('auto-download-toggle').checked = autoDownloadEnabled;
+      handleFSFallbackNotice();
+      await renderSnapshotList();
+      lucide.createIcons();
+    };
+
+    window.resetToSampleData = async function() {
+      await saveAutoSnapshot('샘플 불러오기 직전 백업');
+      appData = createSampleData();
+      persistData('샘플 데이터 로드');
+      closeModal('backup-modal');
+      renderAll();
+      showToast('2026년 11~12월 샘플 데이터를 불러왔습니다.');
+    };
+
+    window.openClearConfirmModal = function() {
+      const modal = document.getElementById('clear-confirm-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    };
+
+    window.confirmClearAllData = async function() {
+      await saveAutoSnapshot('전체 초기화 직전 백업');
+      appData = {
+        version: 2,
+        runningTargets: { [currentMonth]: 140 },
+        runningLogs: {},
+        todos: [],
+        selfDevItems: [],
+        selfDevLogs: {},
+        projects: [],
+        taeoLogs: {},
+        ledgerBudgets: { [currentMonth]: 3500000 },
+        ledgerTransactions: [],
+        historicalMetrics: {}
+      };
+      persistData('전체 초기화');
+      closeModal('clear-confirm-modal');
+      closeModal('backup-modal');
+      renderAll();
+      showToast('모든 데이터가 빈 상태로 초기화되었습니다.');
+    };
+
+    // =========================================================================
+    // 5. UTILITIES & METRICS CALCULATORS
+    // =========================================================================
+    function formatKRW(num) {
+      return new Intl.NumberFormat('ko-KR').format(Math.round(num)) + '원';
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('translate-y-4', 'opacity-0');
+      el.classList.add('translate-y-0', 'opacity-100');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => {
+        el.classList.add('translate-y-4', 'opacity-0');
+        el.classList.remove('translate-y-0', 'opacity-100');
+      }, 2800);
+    }
+
+    function getMonthLabel(ym) {
+      const [y, m] = ym.split('-');
+      return `${y}년 ${parseInt(m, 10)}월`;
+    }
+
+    function getRecentMonths(ym, count = 6) {
+      const [y, m] = ym.split('-').map(Number);
+      const res = [];
+      for (let i = count - 1; i >= 0; i--) {
+        const d = new Date(y, m - 1 - i, 1);
+        res.push(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`);
+      }
+      return res;
+    }
+
+    function getDaysInMonth(ym) {
+      const [y, m] = ym.split('-').map(Number);
+      return new Date(y, m, 0).getDate();
+    }
+
+    function destroyChart(id) {
+      if (chartInstances[id]) {
+        chartInstances[id].destroy();
+        delete chartInstances[id];
+      }
+    }
+
+    function getProjectProgress(p) {
+      if (p.autoProgress === false && typeof p.manualProgress === 'number') {
+        return p.manualProgress;
+      }
+      const done = (p.stages || []).filter(s => s.done).length;
+      return p.stages && p.stages.length > 0 ? Math.round((done / p.stages.length) * 100) : 0;
+    }
+
+    function computeMonthMetrics(ym) {
+      const hasRealData = Object.keys(appData.runningLogs || {}).some(d => d.startsWith(ym)) ||
+                          (appData.todos || []).some(t => t.scheduledDate.startsWith(ym)) ||
+                          (appData.ledgerTransactions || []).some(t => t.date.startsWith(ym));
+
+      if (!hasRealData && appData.historicalMetrics && appData.historicalMetrics[ym]) {
+        const h = appData.historicalMetrics[ym];
+        return {
+          runningRate: h.running, runningKm: 0, runningTarget: 120, runningDays: 0,
+          todoSameDayRate: h.todo, todoTotalRate: h.todo, todoPostponedRate: 100 - h.todo,
+          selfDevRate: h.selfdev,
+          interiorRate: h.interior,
+          taeoLearningRate: h.taeo, taeoLearnRatio: 38, taeoPlayRatio: 62, taeoLearnMin: 0, taeoPlayMin: 0,
+          budgetComplianceRate: h.budget, totalIncome: 0, totalExpense: 0, balance: 0, budget: 3500000
+        };
+      }
+
+      // 1. Running
+      const runningTarget = (appData.runningTargets && appData.runningTargets[ym]) || 140;
+      let runningKm = 0, runningDays = 0;
+      Object.entries(appData.runningLogs || {}).forEach(([date, log]) => {
+        if (date.startsWith(ym) && log.km > 0) {
+          runningKm += Number(log.km);
+          runningDays++;
+        }
+      });
+      const runningRate = runningTarget > 0 ? Math.min(100, Math.round((runningKm / runningTarget) * 100)) : 0;
+
+      // 2. To-Do
+      const monthTodos = (appData.todos || []).filter(t => t.scheduledDate.startsWith(ym) || t.originalDate.startsWith(ym));
+      const totalTodos = monthTodos.length;
+      const completedTodos = monthTodos.filter(t => t.completed).length;
+      const sameDayCompleted = monthTodos.filter(t => t.completed && !t.wasPostponed).length;
+      const postponedTodos = monthTodos.filter(t => t.wasPostponed).length;
+      const todoTotalRate = totalTodos > 0 ? Math.round((completedTodos / totalTodos) * 100) : 0;
+      const todoSameDayRate = totalTodos > 0 ? Math.round((sameDayCompleted / totalTodos) * 100) : 0;
+      const todoPostponedRate = totalTodos > 0 ? Math.round((postponedTodos / totalTodos) * 100) : 0;
+
+      // 3. Self-Development
+      const sdDates = Object.keys(appData.selfDevLogs || {}).filter(d => d.startsWith(ym));
+      let sdSumRate = 0;
+      if ((appData.selfDevItems || []).length > 0 && sdDates.length > 0) {
+        appData.selfDevItems.forEach(item => {
+          let itemTotal = 0;
+          sdDates.forEach(d => {
+            const val = (appData.selfDevLogs[d] && appData.selfDevLogs[d][item.id]) || 0;
+            itemTotal += Math.min(1, val / item.target);
+          });
+          sdSumRate += (itemTotal / sdDates.length) * 100;
+        });
+        sdSumRate = Math.round(sdSumRate / appData.selfDevItems.length);
+      }
+
+      // 4. Interior Projects
+      const activeProjects = (appData.projects || []).filter(p => p.status !== '예정');
+      let interiorRate = 0;
+      if (activeProjects.length > 0) {
+        const sumP = activeProjects.reduce((acc, p) => acc + getProjectProgress(p), 0);
+        interiorRate = Math.round(sumP / activeProjects.length);
+      }
+
+      // 5. Taeo
+      let taeoPlanned = 0, taeoDone = 0, taeoLearnMin = 0, taeoPlayMin = 0;
+      Object.entries(appData.taeoLogs || {}).forEach(([date, log]) => {
+        if (date.startsWith(ym)) {
+          (log.learning || []).forEach(l => {
+            taeoPlanned++;
+            if (l.done) {
+              taeoDone++;
+              taeoLearnMin += Number(l.duration || 0);
+            }
+          });
+          (log.play || []).forEach(p => {
+            taeoPlayMin += Number(p.duration || 0);
+          });
+        }
+      });
+      const taeoLearningRate = taeoPlanned > 0 ? Math.round((taeoDone / taeoPlanned) * 100) : 0;
+      const totalTaeoMin = taeoLearnMin + taeoPlayMin;
+      const taeoLearnRatio = totalTaeoMin > 0 ? Math.round((taeoLearnMin / totalTaeoMin) * 100) : 0;
+      const taeoPlayRatio = totalTaeoMin > 0 ? 100 - taeoLearnRatio : 0;
+
+      // 6. Ledger
+      const budget = (appData.ledgerBudgets && appData.ledgerBudgets[ym]) || 3500000;
+      let totalIncome = 0, totalExpense = 0;
+      (appData.ledgerTransactions || []).forEach(t => {
+        if (t.date.startsWith(ym)) {
+          if (t.type === 'income') totalIncome += Number(t.amount);
+          else totalExpense += Number(t.amount);
+        }
+      });
+      const balance = totalIncome - totalExpense;
+      let budgetComplianceRate = 100;
+      if (budget > 0 && totalExpense > 0) {
+        const ratio = totalExpense / budget;
+        budgetComplianceRate = ratio <= 1
+          ? Math.min(100, Math.round((1 - (ratio * 0.2)) * 100))
+          : Math.max(0, Math.round(100 - (ratio - 1) * 100));
+      }
+
+      return {
+        runningRate, runningKm: Math.round(runningKm * 10) / 10, runningTarget, runningDays,
+        todoSameDayRate, todoTotalRate, todoPostponedRate,
+        selfDevRate: sdSumRate,
+        interiorRate,
+        taeoLearningRate, taeoLearnRatio, taeoPlayRatio, taeoLearnMin, taeoPlayMin,
+        budgetComplianceRate, totalIncome, totalExpense, balance, budget
+      };
+    }
+
+    // =========================================================================
+    // 6. NAVIGATION & RENDER PIPELINE
+    // =========================================================================
+    window.switchTab = function(tabId) {
+      activeTab = tabId;
+      renderAll();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    };
+
+    window.changeMonth = function(delta) {
+      const [y, m] = currentMonth.split('-').map(Number);
+      const d = new Date(y, m - 1 + delta, 1);
+      currentMonth = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+      const defaultDay = currentMonth === '2026-12' ? '27' : '15';
+      selectedTodoDate = `${currentMonth}-${defaultDay}`;
+      selectedSelfDevDate = `${currentMonth}-${defaultDay}`;
+      selectedTaeoDate = `${currentMonth}-${defaultDay}`;
+      renderAll();
+    };
+
+    // 오늘 화면
+    const ymd = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    function renderToday(container) {
+      const today = ymd(new Date()), soon = ymd(new Date(Date.now() + 3 * 86400000));
+      selectedTodoDate = selectedTaeoDate = today;
+      const box = 'w-4 h-4 shrink-0 accent-charcoal';
+      const input = 'min-w-0 px-2.5 py-2 rounded-lg border border-borderline bg-canvas text-xs';
+      const btn = 'shrink-0 px-3 py-2 rounded-lg bg-charcoal text-white text-xs';
+      const card = (title, body) => `<div class="card p-4 space-y-2"><h3 class="text-sm font-bold text-charcoal">${title}</h3>${body}</div>`;
+      const check = (done, handler, text) => `<label class="flex items-center gap-2.5 py-1 text-xs"><input type="checkbox" class="${box}" ${done ? 'checked' : ''} onchange="${handler}" /><span class="${done ? 'line-through text-stone' : 'text-charcoal'}">${esc(text)}</span></label>`;
+      const none = '<p class="text-xs text-stone">항목이 없습니다.</p>';
+
+      const todos = appData.todos.filter(t => t.scheduledDate === today || (!t.completed && t.scheduledDate < today));
+      const tasks = appData.projects.flatMap(p => p.tasks.filter(t => !t.done).map(t => ({ ...t, pid: p.id, site: p.name })));
+      const urgent = t => t.due && t.due <= soon;
+      const taskList = list => list.map(t => check(false, `toggleProjectTask('${t.pid}','${t.id}')`, `${t.site} · [${t.tag}] ${t.text}${t.due ? ' (' + t.due.slice(5) + ')' : ''}`)).join('') || none;
+      const run = appData.runningLogs[today] || {};
+      const spent = appData.ledgerTransactions.filter(x => x.date === today && x.type === 'expense').reduce((a, x) => a + Number(x.amount), 0);
+      const taeo = appData.taeoLogs[today] || { learning: [], play: [] };
+
+      container.innerHTML = `<div class="max-w-xl mx-auto space-y-4">
+        <p class="text-xs text-stone">${today}</p>
+        ${card('1. 오늘 할일', `${todos.map(t => check(t.completed, `toggleTodo('${t.id}')`, t.text)).join('') || none}
+          <form onsubmit="quickTodo(event)" class="flex gap-2"><input name="text" placeholder="할일 추가" class="${input} flex-1" required /><button class="${btn}">추가</button></form>`)}
+        ${card('2. 현장 체크', taskList(tasks.filter(t => !urgent(t))))}
+        ${card('3. 지출', `<p class="text-xs text-stone">오늘 ${won(spent)}</p>
+          <form onsubmit="quickExpense(event)" class="grid grid-cols-2 gap-2">
+            <input name="amount" type="number" min="1" placeholder="금액" class="${input}" required />
+            <select name="category" class="${input}">${['식비', '생활/쇼핑', '교통/차량', '육아/교육', '주거/고정비', '건강/운동'].map(c => `<option>${c}</option>`).join('')}</select>
+            <input name="memo" placeholder="메모" class="${input}" /><button class="${btn}">지출 저장</button></form>`)}
+        ${card('4. 러닝', `<form onsubmit="quickRun(event)" class="flex gap-2"><input name="km" type="number" step="0.01" min="0.01" value="${run.km || ''}" placeholder="km" class="${input} w-20" required /><input name="memo" value="${esc(run.memo)}" placeholder="메모" class="${input} flex-1" /><button class="${btn}">저장</button></form>`)}
+        ${card('5. 마감 체크 (3일 이내·지난 것)', taskList(tasks.filter(urgent)))}
+        ${card('6. 태오', `${taeo.learning.map(l => check(l.done, `toggleTaeoLearning('${l.id}')`, `${l.name} ${l.duration}분`)).join('')}
+          ${taeo.play.map(p => `<p class="text-xs text-charcoal">놀이 · ${esc(p.name)} ${p.duration}분</p>`).join('')}
+          <form onsubmit="quickTaeo(event)" class="flex gap-2"><select name="type" class="${input}"><option value="learning">학습</option><option value="play">놀이</option></select><input name="name" placeholder="활동" class="${input} flex-1" required /><input name="min" type="number" min="1" value="30" class="${input} w-14" /><button class="${btn}">추가</button></form>`)}
+      </div>`;
+    }
+
+    function quickSave(e, fn) {
+      e.preventDefault();
+      fn(Object.fromEntries(new FormData(e.target)), ymd(new Date()));
+      persistData('오늘 화면 입력'); renderAll(); showToast('저장했습니다.');
+    }
+    window.quickTodo = e => quickSave(e, (f, d) => appData.todos.push({ id: 't_' + Date.now(), text: f.text.trim(), originalDate: d, scheduledDate: d, completed: false, wasPostponed: false, postponeCount: 0 }));
+    window.quickExpense = e => quickSave(e, (f, d) => appData.ledgerTransactions.push({ id: 'l_' + Date.now(), date: d, type: 'expense', category: f.category, amount: Number(f.amount), memo: f.memo.trim() }));
+    window.quickRun = e => quickSave(e, (f, d) => { appData.runningLogs[d] = { km: Number(f.km), memo: f.memo.trim() }; });
+    window.quickTaeo = e => quickSave(e, (f, d) => {
+      const log = appData.taeoLogs[d] || (appData.taeoLogs[d] = { learning: [], play: [] });
+      log[f.type].push({ id: 't' + Date.now(), name: f.name.trim(), duration: Number(f.min) || 0, done: false });
+    });
+
+    function renderNavigation() {
+      const desktopNav = document.getElementById('desktop-nav');
+      const mobileNav = document.getElementById('mobile-nav');
+      const pageTitle = document.getElementById('page-title');
+      const monthLabel = document.getElementById('current-month-label');
+
+      monthLabel.textContent = getMonthLabel(currentMonth);
+      const currentTabObj = TABS.find(t => t.id === activeTab);
+      if (pageTitle && currentTabObj) pageTitle.textContent = currentTabObj.label;
+
+      desktopNav.innerHTML = TABS.map(t => {
+        const isActive = t.id === activeTab;
+        return `
+          <button onclick="switchTab('${t.id}')" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition ${
+            isActive ? 'bg-charcoal text-white shadow-xs' : 'text-stone hover:text-charcoal hover:bg-canvas'
+          }">
+            <i data-lucide="${t.icon}" class="w-4 h-4"></i>
+            <span>${t.label}</span>
+          </button>
+        `;
+      }).join('');
+
+      mobileNav.innerHTML = TABS.map(t => {
+        const isActive = t.id === activeTab;
+        return `
+          <button onclick="switchTab('${t.id}')" class="flex flex-col items-center justify-center px-2.5 py-1.5 rounded-xl min-w-[50px] transition ${
+            isActive ? 'text-charcoal font-semibold' : 'text-stone'
+          }">
+            <i data-lucide="${t.icon}" class="w-5 h-5"></i>
+            <span class="text-[10px] mt-0.5 whitespace-nowrap">${t.short}</span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function renderAll() {
+      renderNavigation();
+      const container = document.getElementById('app-content');
+      Object.keys(chartInstances).forEach(destroyChart);
+
+      if (activeTab === 'today') renderToday(container);
+      else if (activeTab === 'dashboard') renderDashboard(container);
+      else if (activeTab === 'running') renderRunning(container);
+      else if (activeTab === 'todo') renderTodo(container);
+      else if (activeTab === 'selfdev') renderSelfDev(container);
+      else if (activeTab === 'interior') renderInterior(container);
+      else if (activeTab === 'taeo') renderTaeo(container);
+      else if (activeTab === 'ledger') renderLedger(container);
+
+      lucide.createIcons();
+    }
+
+    // -------------------------------------------------------------------------
+    // MODULE 1: 종합 대시보드
+    // -------------------------------------------------------------------------
+    function renderDashboard(container) {
+      const m = computeMonthMetrics(currentMonth);
+      const expenseRatio = m.budget > 0 ? Math.round((m.totalExpense / m.budget) * 100) : 0;
+
+      container.innerHTML = `
+        <div class="grid grid-cols-2 lg:grid-cols-3 gap-4">
+          <div onclick="switchTab('running')" class="card p-5 cursor-pointer hover:border-slateaccent/50 transition">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-medium text-stone">러닝 달성률</span>
+              <span class="w-2 h-2 rounded-full bg-slateaccent"></span>
+            </div>
+            <div class="text-2xl font-bold text-charcoal">${m.runningRate}%</div>
+            <p class="text-xs text-stone mt-1">${m.runningKm}km / 목표 ${m.runningTarget}km</p>
+          </div>
+
+          <div onclick="switchTab('todo')" class="card p-5 cursor-pointer hover:border-sage/50 transition">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-medium text-stone">할일 즉시완료율</span>
+              <span class="w-2 h-2 rounded-full bg-sage"></span>
+            </div>
+            <div class="text-2xl font-bold text-charcoal">${m.todoSameDayRate}%</div>
+            <p class="text-xs text-stone mt-1">전체 달성 ${m.todoTotalRate}% · 미룸 ${m.todoPostponedRate}%</p>
+          </div>
+
+          <div onclick="switchTab('selfdev')" class="card p-5 cursor-pointer hover:border-ochre/50 transition">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-medium text-stone">자기계발 달성률</span>
+              <span class="w-2 h-2 rounded-full bg-ochre"></span>
+            </div>
+            <div class="text-2xl font-bold text-charcoal">${m.selfDevRate}%</div>
+            <p class="text-xs text-stone mt-1">${appData.selfDevItems.length}개 습관 월평균</p>
+          </div>
+
+          <div onclick="switchTab('interior')" class="card p-5 cursor-pointer hover:border-terracotta/50 transition">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-medium text-stone">인테리어 평균 공정률</span>
+              <span class="w-2 h-2 rounded-full bg-terracotta"></span>
+            </div>
+            <div class="text-2xl font-bold text-charcoal">${m.interiorRate}%</div>
+            <p class="text-xs text-stone mt-1">진행 현장 ${appData.projects.filter(p => p.status === '진행중').length}곳</p>
+          </div>
+
+          <div onclick="switchTab('taeo')" class="card p-5 cursor-pointer hover:border-slateaccent/50 transition">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-medium text-stone">태오 학습률 · 비율</span>
+              <span class="w-2 h-2 rounded-full bg-charcoal"></span>
+            </div>
+            <div class="text-2xl font-bold text-charcoal">${m.taeoLearningRate}%</div>
+            <p class="text-xs text-stone mt-1">학습 ${m.taeoLearnRatio}% : 놀이 ${m.taeoPlayRatio}%</p>
+          </div>
+
+          <div onclick="switchTab('ledger')" class="card p-5 cursor-pointer hover:border-sage/50 transition">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-medium text-stone">가계부 지출 / 잔액</span>
+              <span class="w-2 h-2 rounded-full bg-sage"></span>
+            </div>
+            <div class="text-xl sm:text-2xl font-bold text-charcoal truncate">${formatKRW(m.totalExpense)}</div>
+            <p class="text-xs text-stone mt-1">예산 ${expenseRatio}% · 잔액 ${formatKRW(m.balance)}</p>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <div class="card p-6 lg:col-span-5 flex flex-col">
+            <div class="mb-4">
+              <h3 class="text-sm font-bold text-charcoal">6대 영역 종합 밸런스 (${getMonthLabel(currentMonth)})</h3>
+              <p class="text-xs text-stone mt-0.5">선택 월 기준 0~100% 정규화</p>
+            </div>
+            <div class="relative flex-1 min-h-[280px] flex items-center justify-center">
+              <canvas id="dashboard-radar-chart"></canvas>
+            </div>
+          </div>
+
+          <div class="card p-6 lg:col-span-7 flex flex-col">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+              <div>
+                <h3 class="text-sm font-bold text-charcoal">모든 항목 월별 종합 추이</h3>
+                <p class="text-xs text-stone mt-0.5">최근 6개월 달성률 변화 (항목별 On/Off)</p>
+              </div>
+              <div class="flex flex-wrap gap-1.5">
+                ${[
+                  { k: 'running', label: '러닝', color: '#4A6B82' },
+                  { k: 'todo', label: '할일즉시', color: '#5C7C6B' },
+                  { k: 'selfdev', label: '자기계발', color: '#C29B48' },
+                  { k: 'interior', label: '현장공정', color: '#B86B52' },
+                  { k: 'taeo', label: '태오학습', color: '#1D1D1B' },
+                  { k: 'budget', label: '예산준수', color: '#8A7B9E' }
+                ].map(item => `
+                  <button onclick="toggleTrendKey('${item.k}')" class="px-2.5 py-1 rounded-full text-[11px] font-medium border transition ${
+                    trendVisibleKeys[item.k] ? 'text-white border-transparent' : 'bg-canvas text-stone border-borderline'
+                  }" style="${trendVisibleKeys[item.k] ? `background-color:${item.color}` : ''}">
+                    ${item.label}
+                  </button>
+                `).join('')}
+              </div>
+            </div>
+            <div class="relative flex-1 min-h-[280px]">
+              <canvas id="dashboard-trend-chart"></canvas>
+            </div>
+          </div>
+        </div>
+      `;
+
+      const radarCtx = document.getElementById('dashboard-radar-chart').getContext('2d');
+      chartInstances['radar'] = new Chart(radarCtx, {
+        type: 'radar',
+        data: {
+          labels: ['러닝', '할일 즉시완료', '자기계발', '현장 공정', '태오 학습률', '예산 준수율'],
+          datasets: [{
+            label: getMonthLabel(currentMonth),
+            data: [m.runningRate, m.todoSameDayRate, m.selfDevRate, m.interiorRate, m.taeoLearningRate, m.budgetComplianceRate],
+            backgroundColor: 'rgba(74, 107, 130, 0.16)',
+            borderColor: '#4A6B82',
+            borderWidth: 2,
+            pointBackgroundColor: '#1D1D1B',
+            pointRadius: 3
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: {
+            r: {
+              min: 0, max: 100,
+              ticks: { stepSize: 25, display: false },
+              grid: { color: '#E6E4DD' },
+              angleLines: { color: '#E6E4DD' },
+              pointLabels: { font: { size: 11, family: 'Noto Sans KR' }, color: '#1D1D1B' }
+            }
+          },
+          plugins: { legend: { display: false } }
+        }
+      });
+
+      const months = getRecentMonths(currentMonth, 6);
+      const monthStats = months.map(ym => computeMonthMetrics(ym));
+      const allSeries = [
+        { k: 'running', label: '러닝', color: '#4A6B82', data: monthStats.map(s => s.runningRate) },
+        { k: 'todo', label: '할일 즉시완료', color: '#5C7C6B', data: monthStats.map(s => s.todoSameDayRate) },
+        { k: 'selfdev', label: '자기계발', color: '#C29B48', data: monthStats.map(s => s.selfDevRate) },
+        { k: 'interior', label: '현장 공정', color: '#B86B52', data: monthStats.map(s => s.interiorRate) },
+        { k: 'taeo', label: '태오 학습률', color: '#1D1D1B', data: monthStats.map(s => s.taeoLearningRate) },
+        { k: 'budget', label: '예산 준수율', color: '#8A7B9E', data: monthStats.map(s => s.budgetComplianceRate) }
+      ].filter(s => trendVisibleKeys[s.k]);
+
+      const trendCtx = document.getElementById('dashboard-trend-chart').getContext('2d');
+      chartInstances['trend'] = new Chart(trendCtx, {
+        type: 'line',
+        data: {
+          labels: months.map(ym => `${parseInt(ym.split('-')[1], 10)}월`),
+          datasets: allSeries.map(s => ({
+            label: s.label,
+            data: s.data,
+            borderColor: s.color,
+            backgroundColor: s.color,
+            tension: 0.35,
+            borderWidth: 2,
+            pointRadius: 3.5
+          }))
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: {
+            y: { min: 0, max: 100, grid: { color: '#F0EFEA' }, ticks: { callback: v => v + '%', font: { size: 11 } } },
+            x: { grid: { display: false }, ticks: { font: { size: 11 } } }
+          },
+          plugins: {
+            legend: { display: false },
+            tooltip: { callbacks: { label: ctx => `${ctx.dataset.label}: ${ctx.raw}%` } }
+          }
+        }
+      });
+    }
+
+    window.toggleTrendKey = function(key) {
+      trendVisibleKeys[key] = !trendVisibleKeys[key];
+      renderAll();
+    };
+
+    // -------------------------------------------------------------------------
+    // MODULE 2: 러닝 트래커
+    // -------------------------------------------------------------------------
+    function renderRunning(container) {
+      const m = computeMonthMetrics(currentMonth);
+      const remainKm = Math.max(0, Math.round((m.runningTarget - m.runningKm) * 10) / 10);
+      const [y, mo] = currentMonth.split('-').map(Number);
+      const daysInMonth = getDaysInMonth(currentMonth);
+      const firstDayOfWeek = new Date(y, mo - 1, 1).getDay();
+
+      let calendarCells = '';
+      for (let i = 0; i < firstDayOfWeek; i++) {
+        calendarCells += `<div class="h-16 sm:h-20 rounded-xl bg-canvas/40"></div>`;
+      }
+      for (let day = 1; day <= daysInMonth; day++) {
+        const dateStr = `${currentMonth}-${String(day).padStart(2, '0')}`;
+        const log = appData.runningLogs[dateStr];
+        calendarCells += `
+          <button onclick="openRunModal('${dateStr}')" class="h-16 sm:h-20 p-1.5 sm:p-2 rounded-xl border text-left flex flex-col justify-between transition ${
+            log ? 'bg-slateaccent/10 border-slateaccent/40 hover:bg-slateaccent/15' : 'bg-surface border-borderline hover:border-stone/40'
+          }">
+            <span class="text-xs font-medium ${log ? 'text-slateaccent font-bold' : 'text-stone'}">${day}</span>
+            ${log ? `
+              <div>
+                <span class="inline-block px-1.5 py-0.5 rounded-md bg-slateaccent text-white text-[10px] sm:text-xs font-semibold">${log.km}km</span>
+                <p class="hidden sm:block text-[10px] text-stone truncate mt-0.5">${log.memo || ''}</p>
+              </div>
+            ` : `<span class="text-[10px] text-stone/40">+</span>`}
+          </button>
+        `;
+      }
+
+      container.innerHTML = `
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          <div class="card p-5">
+            <span class="text-xs text-stone">월 목표 거리</span>
+            <div class="flex items-center gap-2 mt-1.5">
+              <input type="number" value="${m.runningTarget}" onchange="updateRunningTarget(this.value)" class="w-20 text-xl font-bold text-charcoal bg-canvas border border-borderline rounded-lg px-2 py-0.5 focus:outline-none focus:border-slateaccent" />
+              <span class="text-sm font-medium text-stone">km</span>
+            </div>
+          </div>
+          <div class="card p-5">
+            <span class="text-xs text-stone">누적 거리</span>
+            <div class="text-2xl font-bold text-slateaccent mt-1.5">${m.runningKm} <span class="text-sm font-normal text-stone">km</span></div>
+          </div>
+          <div class="card p-5">
+            <span class="text-xs text-stone">목표 달성률</span>
+            <div class="text-2xl font-bold text-charcoal mt-1.5">${m.runningRate}%</div>
+            <div class="w-full h-1.5 bg-canvas rounded-full mt-2 overflow-hidden">
+              <div class="h-full bg-slateaccent rounded-full" style="width:${m.runningRate}%"></div>
+            </div>
+          </div>
+          <div class="card p-5">
+            <span class="text-xs text-stone">남은 거리 / 러닝 일수</span>
+            <div class="text-xl font-bold text-charcoal mt-1.5">${remainKm}km <span class="text-xs font-normal text-stone">/ ${m.runningDays}일</span></div>
+          </div>
+        </div>
+
+        <div class="card p-5 sm:p-6">
+          <div class="mb-4">
+            <h3 class="text-sm font-bold text-charcoal">월간 러닝 체크 캘린더</h3>
+            <p class="text-xs text-stone mt-0.5">날짜를 클릭하여 거리(km)와 메모를 기록하세요.</p>
+            <label class="inline-block mt-2 px-3 py-2 rounded-xl text-xs font-semibold bg-charcoal text-white cursor-pointer">가민 CSV 불러오기
+              <input type="file" accept=".csv" class="hidden" onchange="importGarminCSV(this)" />
+            </label>
+          </div>
+          <div class="grid grid-cols-7 gap-1.5 sm:gap-2 text-center text-xs font-medium text-stone mb-2">
+            <div class="text-terracotta">일</div><div>월</div><div>화</div><div>수</div><div>목</div><div>금</div><div class="text-slateaccent">토</div>
+          </div>
+          <div class="grid grid-cols-7 gap-1.5 sm:gap-2">${calendarCells}</div>
+        </div>
+
+        <div class="card p-5 sm:p-6">
+          <h3 class="text-sm font-bold text-charcoal mb-4">일별 러닝 거리 (km)</h3>
+          <div class="h-56"><canvas id="running-bar-chart"></canvas></div>
+        </div>
+      `;
+
+      const labels = [], data = [];
+      for (let d = 1; d <= daysInMonth; d++) {
+        labels.push(`${d}일`);
+        const dateStr = `${currentMonth}-${String(d).padStart(2, '0')}`;
+        data.push(appData.runningLogs[dateStr] ? appData.runningLogs[dateStr].km : 0);
+      }
+
+      chartInstances['runBar'] = new Chart(document.getElementById('running-bar-chart').getContext('2d'), {
+        type: 'bar',
+        data: { labels, datasets: [{ label: '거리 (km)', data, backgroundColor: '#4A6B82', borderRadius: 0 }] },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          scales: { y: { beginAtZero: true, grid: { color: '#F0EFEA' } }, x: { grid: { display: false }, ticks: { maxTicksLimit: 15, font: { size: 10 } } } },
+          plugins: { legend: { display: false } }
+        }
+      });
+    }
+
+    // 가민 커넥트 활동 목록 CSV -> 러닝 기록
+    function parseCSV(text) {
+      const rows = []; let row = [], cell = '', q = false;
+      text = text.replace(/^\uFEFF/, '');
+      for (let i = 0; i < text.length; i++) {
+        const c = text[i];
+        if (q) {
+          if (c === '"' && text[i + 1] === '"') { cell += '"'; i++; }
+          else if (c === '"') q = false;
+          else cell += c;
+        } else if (c === '"') q = true;
+        else if (c === ',') { row.push(cell); cell = ''; }
+        else if (c === '\n') { row.push(cell); rows.push(row); row = []; cell = ''; }
+        else if (c !== '\r') cell += c;
+      }
+      if (cell || row.length) { row.push(cell); rows.push(row); }
+      return rows;
+    }
+
+    function garminRunsByDate(text) {
+      const [head, ...rows] = parseCSV(text);
+      const col = (...names) => (head || []).findIndex(h => names.includes(h.trim()));
+      const type = col('Activity Type', '활동 유형', '활동 종류');
+      const date = col('Date', '날짜', '일자');
+      const dist = col('Distance', '거리');
+      const title = col('Title', '제목');
+      if (type < 0 || date < 0 || dist < 0) return null;
+      const days = {};
+      rows.forEach(r => {
+        if (!/run|러닝|달리기/i.test(r[type] || '')) return;
+        const m = (r[date] || '').match(/(\d{4})[-./]\s?(\d{1,2})[-./]\s?(\d{1,2})/);
+        const km = parseFloat((r[dist] || '').replace(/,/g, ''));
+        if (!m || !(km > 0)) return;
+        const key = `${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}`;
+        const d = days[key] || (days[key] = { km: 0, memo: [] });
+        d.km = Math.round((d.km + km) * 100) / 100;
+        const t = (r[title] || '').replace(/[<>&"]/g, '').trim();
+        if (t) d.memo.push(t);
+      });
+      return days;
+    }
+
+    window.importGarminCSV = async function(input) {
+      const file = input.files[0];
+      if (!file) return;
+      const days = garminRunsByDate(await file.text());
+      input.value = '';
+      if (!days) return showToast('CSV의 열 이름(활동 유형·날짜·거리)을 찾지 못했습니다.');
+      const dates = Object.keys(days);
+      if (!dates.length) return showToast('불러올 러닝 기록이 없습니다.');
+      const dup = dates.filter(d => appData.runningLogs[d]).length;
+      const overwrite = dup > 0 && confirm(`이미 기록이 있는 날짜가 ${dup}일 있습니다.\n[확인] 가민 기록으로 덮어쓰기\n[취소] 기존 기록 유지`);
+      let count = 0;
+      dates.forEach(d => {
+        if (appData.runningLogs[d] && !overwrite) return;
+        appData.runningLogs[d] = { km: days[d].km, memo: days[d].memo.join(', ') };
+        count++;
+      });
+      persistData('가민 기록 가져오기');
+      renderAll();
+      showToast(`러닝 기록 ${count}일치를 불러왔습니다.`);
+    };
+
+    window.updateRunningTarget = function(val) {
+      const num = parseFloat(val);
+      if (!isNaN(num) && num > 0) {
+        appData.runningTargets[currentMonth] = num;
+        persistData('러닝 목표 수정');
+        renderAll();
+        showToast('월 목표 거리가 변경되었습니다.');
+      }
+    };
+
+    window.openRunModal = function(dateStr) {
+      selectedRunDate = dateStr;
+      const log = appData.runningLogs[dateStr] || { km: '', memo: '' };
+      document.getElementById('running-modal-title').textContent = `${dateStr} 러닝 기록`;
+      document.getElementById('run-km-input').value = log.km;
+      document.getElementById('run-memo-input').value = log.memo || '';
+      const modal = document.getElementById('running-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      lucide.createIcons();
+    };
+
+    window.saveRunLog = function() {
+      const km = parseFloat(document.getElementById('run-km-input').value);
+      const memo = document.getElementById('run-memo-input').value.trim();
+      if (!isNaN(km) && km > 0) {
+        appData.runningLogs[selectedRunDate] = { km, memo };
+        persistData('러닝 기록 저장');
+        closeModal('running-modal');
+        renderAll();
+        showToast('러닝 기록이 저장되었습니다.');
+      } else {
+        showToast('0보다 큰 거리를 입력해주세요.');
+      }
+    };
+
+    window.deleteRunLog = function() {
+      if (selectedRunDate && appData.runningLogs[selectedRunDate]) {
+        delete appData.runningLogs[selectedRunDate];
+        persistData('러닝 기록 삭제');
+        closeModal('running-modal');
+        renderAll();
+        showToast('러닝 기록이 삭제되었습니다.');
+      } else {
+        closeModal('running-modal');
+      }
+    };
+
+    // -------------------------------------------------------------------------
+    // MODULE 3: 오늘의 할일
+    // -------------------------------------------------------------------------
+    function renderTodo(container) {
+      const m = computeMonthMetrics(currentMonth);
+      const dayTodos = appData.todos.filter(t => t.scheduledDate === selectedTodoDate);
+      const monthTodos = appData.todos.filter(t => t.scheduledDate.startsWith(currentMonth) || t.originalDate.startsWith(currentMonth));
+
+      const sameDayDoneCount = monthTodos.filter(t => t.completed && !t.wasPostponed).length;
+      const postponedDoneCount = monthTodos.filter(t => t.completed && t.wasPostponed).length;
+      const pendingCount = monthTodos.filter(t => !t.completed).length;
+
+      container.innerHTML = `
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div class="card p-5">
+            <span class="text-xs text-stone">${getMonthLabel(currentMonth)} 전체 달성률</span>
+            <div class="text-2xl font-bold text-charcoal mt-1">${m.todoTotalRate}%</div>
+            <p class="text-xs text-stone mt-1">총 ${monthTodos.length}건 중 ${sameDayDoneCount + postponedDoneCount}건 완료</p>
+          </div>
+          <div class="card p-5">
+            <span class="text-xs text-stone">그날 바로하는 비율 (즉시완료)</span>
+            <div class="text-2xl font-bold text-sage mt-1">${m.todoSameDayRate}%</div>
+            <p class="text-xs text-stone mt-1">미루지 않고 당일 완료: ${sameDayDoneCount}건</p>
+          </div>
+          <div class="card p-5">
+            <span class="text-xs text-stone">미루게 되었던 비율</span>
+            <div class="text-2xl font-bold text-terracotta mt-1">${m.todoPostponedRate}%</div>
+            <p class="text-xs text-stone mt-1">1회 이상 미룬 할일: ${monthTodos.filter(t => t.wasPostponed).length}건</p>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <div class="card p-5 sm:p-6 lg:col-span-7 space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <h3 class="text-sm font-bold text-charcoal">할일 체크리스트</h3>
+              <input type="date" value="${selectedTodoDate}" onchange="changeTodoDate(this.value)" class="px-3 py-1.5 rounded-xl border border-borderline bg-canvas text-xs font-medium text-charcoal" />
+            </div>
+
+            <form onsubmit="addTodo(event)" class="flex gap-2">
+              <input id="new-todo-input" type="text" placeholder="할일을 입력하고 Enter..." class="flex-1 px-3.5 py-2.5 rounded-xl border border-borderline bg-canvas text-sm focus:outline-none focus:border-charcoal" />
+              <button type="submit" class="px-4 py-2.5 rounded-xl bg-charcoal text-white text-xs font-semibold hover:bg-charcoal/90 transition whitespace-nowrap">추가</button>
+            </form>
+
+            <div class="space-y-2.5">
+              ${dayTodos.length === 0 ? `
+                <div class="py-10 text-center text-xs text-stone bg-canvas/50 rounded-xl border border-dashed border-borderline">
+                  선택한 날짜(${selectedTodoDate})에 등록된 할일이 없습니다.
+                </div>
+              ` : dayTodos.map(t => `
+                <div class="flex items-center justify-between gap-3 p-3.5 rounded-xl border transition ${
+                  t.completed ? 'bg-canvas/60 border-borderline/60' : 'bg-surface border-borderline'
+                }">
+                  <div class="flex items-start gap-3 flex-1 min-w-0">
+                    <button onclick="toggleTodo('${t.id}')" class="mt-0.5 w-5 h-5 rounded-md border flex items-center justify-center shrink-0 transition ${
+                      t.completed ? 'bg-sage border-sage text-white' : 'border-stone/40 hover:border-charcoal'
+                    }">
+                      ${t.completed ? '<i data-lucide="check" class="w-3.5 h-3.5"></i>' : ''}
+                    </button>
+                    <div class="min-w-0">
+                      <p class="text-sm ${t.completed ? 'line-through text-stone' : 'text-charcoal font-medium'} break-words">${t.text}</p>
+                      <div class="flex flex-wrap items-center gap-1.5 mt-1">
+                        ${t.wasPostponed ? `<span class="px-1.5 py-0.5 rounded bg-terracotta/10 text-terracotta text-[10px] font-medium">미룸 ${t.postponeCount}회 (원래 ${t.originalDate.slice(5)})</span>` : `<span class="px-1.5 py-0.5 rounded bg-sage/10 text-sage text-[10px] font-medium">당일 예정</span>`}
+                      </div>
+                    </div>
+                  </div>
+                  <div class="flex items-center gap-1.5 shrink-0">
+                    ${!t.completed ? `<button onclick="postponeTodo('${t.id}')" class="px-2.5 py-1.5 rounded-lg bg-canvas border border-borderline text-[11px] font-medium text-stone hover:text-terracotta hover:border-terracotta/40 transition">내일로</button>` : ''}
+                    <button onclick="deleteTodo('${t.id}')" class="p-1.5 rounded-lg text-stone hover:text-terracotta hover:bg-terracotta/10 transition" title="삭제">
+                      <i data-lucide="trash-2" class="w-4 h-4"></i>
+                    </button>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+
+          <div class="card p-5 sm:p-6 lg:col-span-5 flex flex-col">
+            <h3 class="text-sm font-bold text-charcoal mb-1">월간 할일 처리 성향</h3>
+            <p class="text-xs text-stone mb-4">즉시 완료 vs 미룬 후 완료 vs 미완료</p>
+            <div class="relative flex-1 min-h-[240px] flex items-center justify-center">
+              <canvas id="todo-donut-chart"></canvas>
+            </div>
+          </div>
+        </div>
+      `;
+
+      chartInstances['todoDonut'] = new Chart(document.getElementById('todo-donut-chart').getContext('2d'), {
+        type: 'doughnut',
+        data: {
+          labels: ['즉시 완료', '미룬 후 완료', '미완료'],
+          datasets: [{ data: [sameDayDoneCount, postponedDoneCount, pendingCount], backgroundColor: ['#5C7C6B', '#C29B48', '#E6E4DD'], borderWidth: 0 }]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false, cutout: '68%',
+          plugins: { legend: { position: 'bottom', labels: { font: { size: 11, family: 'Noto Sans KR' }, boxWidth: 12 } } }
+        }
+      });
+    }
+
+    window.changeTodoDate = (val) => { selectedTodoDate = val; renderAll(); };
+    window.addTodo = (e) => {
+      e.preventDefault();
+      const input = document.getElementById('new-todo-input');
+      const text = input.value.trim();
+      if (!text) return;
+      appData.todos.push({ id: 't_' + Date.now(), text, originalDate: selectedTodoDate, scheduledDate: selectedTodoDate, completed: false, wasPostponed: false, postponeCount: 0 });
+      input.value = '';
+      persistData('할일 추가');
+      renderAll();
+      showToast('할일이 추가되었습니다.');
+    };
+    window.toggleTodo = (id) => {
+      const t = appData.todos.find(x => x.id === id);
+      if (t) { t.completed = !t.completed; persistData('할일 상태 변경'); renderAll(); }
+    };
+    window.postponeTodo = (id) => {
+      const t = appData.todos.find(x => x.id === id);
+      if (t) {
+        const d = new Date(t.scheduledDate);
+        d.setDate(d.getDate() + 1);
+        t.scheduledDate = d.toISOString().slice(0, 10);
+        t.wasPostponed = true;
+        t.postponeCount = (t.postponeCount || 0) + 1;
+        persistData('할일 미루기');
+        renderAll();
+        showToast(`내일(${t.scheduledDate})로 미루었습니다.`);
+      }
+    };
+    window.deleteTodo = (id) => {
+      appData.todos = appData.todos.filter(x => x.id !== id);
+      persistData('할일 삭제');
+      renderAll();
+      showToast('할일이 삭제되었습니다.');
+    };
+
+    // -------------------------------------------------------------------------
+    // MODULE 4: 자기계발 체크
+    // -------------------------------------------------------------------------
+    function renderSelfDev(container) {
+      const m = computeMonthMetrics(currentMonth);
+      const dayLog = appData.selfDevLogs[selectedSelfDevDate] || {};
+      const sdDates = Object.keys(appData.selfDevLogs).filter(d => d.startsWith(currentMonth));
+
+      container.innerHTML = `
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <div class="card p-5 sm:p-6 lg:col-span-7 space-y-5">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <h3 class="text-sm font-bold text-charcoal">일일 자기계발 체크</h3>
+                <p class="text-xs text-stone mt-0.5">목표치 대비 오늘의 달성량을 기록하세요.</p>
+              </div>
+              <input type="date" value="${selectedSelfDevDate}" onchange="changeSelfDevDate(this.value)" class="px-3 py-1.5 rounded-xl border border-borderline bg-canvas text-xs font-medium text-charcoal" />
+            </div>
+
+            <div class="space-y-3">
+              ${appData.selfDevItems.map(item => {
+                const currentVal = dayLog[item.id] || 0;
+                const pct = Math.min(100, Math.round((currentVal / item.target) * 100));
+                return `
+                  <div class="p-4 rounded-xl bg-canvas/60 border border-borderline space-y-3">
+                    <div class="flex items-center justify-between gap-2">
+                      <div>
+                        <span class="text-sm font-bold text-charcoal">${item.name}</span>
+                        <span class="text-xs text-stone ml-2">목표 ${item.target}${item.unit}</span>
+                      </div>
+                      <div class="flex items-center gap-2">
+                        <span class="text-xs font-bold ${pct >= 100 ? 'text-sage' : 'text-ochre'}">${pct}%</span>
+                        <button onclick="deleteSelfDevItem('${item.id}')" class="text-stone hover:text-terracotta p-0.5"><i data-lucide="x" class="w-3.5 h-3.5"></i></button>
+                      </div>
+                    </div>
+                    <div class="w-full h-2 bg-surface rounded-full overflow-hidden border border-borderline/60">
+                      <div class="h-full ${pct >= 100 ? 'bg-sage' : 'bg-ochre'} transition-all duration-300" style="width:${pct}%"></div>
+                    </div>
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                      <div class="flex items-center gap-1.5">
+                        <button onclick="incrementSelfDev('${item.id}', ${Math.max(1, Math.round(item.target * 0.2))})" class="px-2.5 py-1 rounded-lg bg-surface border border-borderline text-xs font-medium hover:bg-charcoal hover:text-white transition">+20%</button>
+                        <button onclick="incrementSelfDev('${item.id}', ${Math.max(1, Math.round(item.target * 0.5))})" class="px-2.5 py-1 rounded-lg bg-surface border border-borderline text-xs font-medium hover:bg-charcoal hover:text-white transition">+50%</button>
+                        <button onclick="setSelfDevValue('${item.id}', ${item.target})" class="px-2.5 py-1 rounded-lg bg-sage/15 text-sage text-xs font-semibold hover:bg-sage hover:text-white transition">100% 완료</button>
+                      </div>
+                      <div class="flex items-center gap-1.5">
+                        <input type="number" min="0" value="${currentVal}" onchange="setSelfDevValue('${item.id}', this.value)" class="w-16 px-2 py-1 rounded-lg border border-borderline bg-surface text-xs text-right font-semibold" />
+                        <span class="text-xs text-stone">${item.unit}</span>
+                      </div>
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+
+            <form onsubmit="addSelfDevItem(event)" class="pt-3 border-t border-borderline grid grid-cols-1 sm:grid-cols-12 gap-2">
+              <input id="sd-name" type="text" placeholder="새 항목 (예: 영어 쉐도잉)" class="sm:col-span-5 px-3 py-2 rounded-xl border border-borderline bg-canvas text-xs" required />
+              <input id="sd-target" type="number" min="1" placeholder="목표치 (예: 30)" class="sm:col-span-3 px-3 py-2 rounded-xl border border-borderline bg-canvas text-xs" required />
+              <input id="sd-unit" type="text" placeholder="단위 (분/회)" class="sm:col-span-2 px-3 py-2 rounded-xl border border-borderline bg-canvas text-xs" required />
+              <button type="submit" class="sm:col-span-2 py-2 rounded-xl bg-charcoal text-white text-xs font-semibold hover:bg-charcoal/90 transition">추가</button>
+            </form>
+          </div>
+
+          <div class="card p-5 sm:p-6 lg:col-span-5 space-y-5">
+            <div>
+              <span class="text-xs text-stone">${getMonthLabel(currentMonth)} 자기계발 종합 달성률</span>
+              <div class="text-3xl font-bold text-charcoal mt-1">${m.selfDevRate}%</div>
+              <p class="text-xs text-stone mt-1">이번 달 기록 일수: ${sdDates.length}일</p>
+            </div>
+            <div class="space-y-4 pt-2 border-t border-borderline">
+              <h4 class="text-xs font-bold text-charcoal">항목별 월간 달성률</h4>
+              ${appData.selfDevItems.map(item => {
+                let rate = 0;
+                if (sdDates.length > 0) {
+                  const sum = sdDates.reduce((acc, d) => acc + Math.min(1, ((appData.selfDevLogs[d] && appData.selfDevLogs[d][item.id]) || 0) / item.target), 0);
+                  rate = Math.round((sum / sdDates.length) * 100);
+                }
+                return `
+                  <div>
+                    <div class="flex justify-between text-xs mb-1">
+                      <span class="font-medium text-charcoal">${item.name}</span>
+                      <span class="font-bold text-ochre">${rate}%</span>
+                    </div>
+                    <div class="w-full h-2 bg-canvas rounded-full overflow-hidden">
+                      <div class="h-full bg-ochre rounded-full" style="width:${rate}%"></div>
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    window.changeSelfDevDate = (val) => { selectedSelfDevDate = val; renderAll(); };
+    window.setSelfDevValue = (itemId, val) => {
+      if (!appData.selfDevLogs[selectedSelfDevDate]) appData.selfDevLogs[selectedSelfDevDate] = {};
+      appData.selfDevLogs[selectedSelfDevDate][itemId] = Math.max(0, Number(val) || 0);
+      persistData('자기계발 체크');
+      renderAll();
+    };
+    window.incrementSelfDev = (itemId, delta) => {
+      if (!appData.selfDevLogs[selectedSelfDevDate]) appData.selfDevLogs[selectedSelfDevDate] = {};
+      appData.selfDevLogs[selectedSelfDevDate][itemId] = (appData.selfDevLogs[selectedSelfDevDate][itemId] || 0) + delta;
+      persistData('자기계발 체크');
+      renderAll();
+    };
+    window.addSelfDevItem = (e) => {
+      e.preventDefault();
+      const name = document.getElementById('sd-name').value.trim();
+      const target = Number(document.getElementById('sd-target').value);
+      const unit = document.getElementById('sd-unit').value.trim();
+      if (!name || !target || !unit) return;
+      appData.selfDevItems.push({ id: 'sd_' + Date.now(), name, target, unit });
+      persistData('자기계발 항목 추가');
+      renderAll();
+      showToast('자기계발 항목이 추가되었습니다.');
+    };
+    window.deleteSelfDevItem = (id) => {
+      appData.selfDevItems = appData.selfDevItems.filter(i => i.id !== id);
+      persistData('자기계발 항목 삭제');
+      renderAll();
+      showToast('항목이 삭제되었습니다.');
+    };
+
+    // -------------------------------------------------------------------------
+    // MODULE 5: 인테리어 프로젝트
+    // -------------------------------------------------------------------------
+    // 인테리어: 공정별 진행도 · 실행가 · 마진
+    const PROCS = ['철거', '목공', '전기배선', '전기마감', '설비', '금속', '도장', '바닥', '가구', '기타마감'];
+    const DETAIL = ['목공', '전기배선', '전기마감'];
+    const names = p => [...PROCS, ...(p.extra || [])];
+    const openProc = new Set();
+    const num = v => Number(v) || 0;
+    const won = v => Math.round(v).toLocaleString('ko-KR') + '원';
+    const esc = v => String(v ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    const findP = id => appData.projects.find(p => p.id === id);
+
+    function procs(p) {
+      if (!p.proc) {
+        const old = { 철거: '철거', 목공: '목공', 전기배선: '전기/조명', 전기마감: '전기/조명', 설비: '설비/방수', 도장: '타일/도장', 가구: '가구/집기', 기타마감: '마감/청소' };
+        p.proc = {};
+        PROCS.forEach(n => {
+          const done = (p.stages || []).some(s => s.name === old[n] && s.done);
+          p.proc[n] = { pct: done ? 100 : 0, cost: 0, pum: 0, rate: 0, mats: [] };
+        });
+      }
+      if (p.proc['전기']) { p.proc['전기배선'] = p.proc['전기']; delete p.proc['전기']; }
+      PROCS.concat(p.extra || []).forEach(n => { p.proc[n] = p.proc[n] || { pct: 0, cost: 0, pum: 0, rate: 0, mats: [] }; });
+      return p.proc;
+    }
+    const procCost = (p, n) => {
+      const d = procs(p)[n];
+      return DETAIL.includes(n) ? num(d.pum) * num(d.rate) + d.mats.reduce((a, m) => a + num(m.amt), 0) : num(d.cost);
+    };
+    const totalCost = p => names(p).reduce((a, n) => a + procCost(p, n), 0);
+    getProjectProgress = p => Math.round(names(p).reduce((a, n) => a + num(procs(p)[n].pct), 0) / names(p).length);
+    const marginText = (sale, cost) => sale ? `${won(sale - cost)} (${((sale - cost) / sale * 100).toFixed(1)}%)` : '공사비 미입력';
+
+    function monthProjects() {
+      return appData.projects.filter(p => (p.startDate || '').slice(0, 7) === currentMonth);
+    }
+    function monthSummary() {
+      const list = monthProjects();
+      const sale = list.reduce((a, p) => a + num(p.contract), 0);
+      const cost = list.reduce((a, p) => a + totalCost(p), 0);
+      const priced = list.filter(p => num(p.contract));
+      const margin = marginText(sale, priced.reduce((a, p) => a + totalCost(p), 0));
+      const rate = list.length ? Math.round(list.reduce((a, p) => a + getProjectProgress(p), 0) / list.length) : 0;
+      return [['총 공사비', won(sale)], ['총 실행가', won(cost)], ['실행 마진', margin], ['평균 진행률', rate + '%']]
+        .map(([k, v]) => `<div class="p-3 rounded-xl bg-canvas"><p class="text-[11px] text-stone">${k}</p><p class="text-sm font-bold text-charcoal">${v}</p></div>`).join('');
+    }
+
+    const cls = 'w-full min-w-0 px-2.5 py-2 rounded-lg border border-borderline bg-canvas text-xs';
+    const field = (label, value, handler, type = 'text') =>
+      `<label class="block text-[11px] text-stone">${label}<input type="${type}" value="${esc(value)}" onchange="${handler}" class="${cls}" /></label>`;
+
+    function procBlock(p) {
+      const info = [['name', '현장명'], ['client', '클라이언트 이름'], ['phone', '연락처', 'tel'], ['location', '주소'], ['contract', '총 공사비(원)', 'number']]
+        .map(([k, l, t]) => field(l, p[k], `setInfo('${p.id}','${k}',this.value)`, t)).join('');
+      const rows = names(p).map(n => {
+        const d = procs(p)[n], key = p.id + n, a = `'${p.id}','${n}'`;
+        const cost = DETAIL.includes(n)
+          ? `<div class="grid grid-cols-2 gap-2">${field('품수', d.pum || '', `setProc(${a},'pum',this.value)`, 'number')}${field('품 단가(원)', d.rate || '', `setProc(${a},'rate',this.value)`, 'number')}</div>
+             <p class="text-[11px] text-stone">자재 항목 / 금액</p>
+             ${d.mats.map((m, i) => `<div class="flex gap-2"><input value="${esc(m.name)}" placeholder="자재명" onchange="setMat(${a},${i},'name',this.value)" class="${cls}" /><input type="number" value="${m.amt || ''}" placeholder="금액" onchange="setMat(${a},${i},'amt',this.value)" class="${cls}" /><button onclick="delMat(${a},${i})" class="text-terracotta text-xs shrink-0">삭제</button></div>`).join('')}
+             <button onclick="addMat(${a})" class="text-xs font-semibold text-slateaccent">+ 자재 추가</button>`
+          : field('실행가(원)', d.cost || '', `setProc(${a},'cost',this.value)`, 'number');
+        return `<details ${openProc.has(key) ? 'open' : ''} ontoggle="this.open ? openProc.add('${key}') : openProc.delete('${key}')" class="rounded-xl border border-borderline p-3">
+          <summary class="cursor-pointer text-xs font-semibold text-charcoal">${n} · <span id="pct-${key}">${num(d.pct)}</span>% · <span id="cost-${key}">${won(procCost(p, n))}</span></summary>
+          <div class="space-y-2 mt-2">${field('진행도(%)', d.pct, `setProc(${a},'pct',this.value)`, 'number')}${cost}${PROCS.includes(n) ? '' : `<button onclick="delProc(${a})" class="text-xs text-terracotta">이 항목 삭제</button>`}</div>
+        </details>`;
+      }).join('');
+      return `<div class="grid grid-cols-1 sm:grid-cols-2 gap-2">${info}</div>
+        <div class="space-y-2">${rows}</div>
+        <div class="flex gap-2"><input id="newproc-${p.id}" placeholder="추가할 항목 이름" class="${cls}" /><button onclick="addProc('${p.id}')" class="shrink-0 px-3 py-2 rounded-lg bg-charcoal text-white text-xs">항목 추가</button></div>
+        <div class="p-3 rounded-xl bg-canvas text-xs space-y-1">
+          <p>실행 총합: <b id="total-${p.id}">${won(totalCost(p))}</b></p>
+          <p>실행 마진: <b id="margin-${p.id}">${marginText(num(p.contract), totalCost(p))}</b></p>
+        </div>`;
+    }
+
+    function refresh(p, n) {
+      const set = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+      if (n) { set('pct-' + p.id + n, num(procs(p)[n].pct)); set('cost-' + p.id + n, won(procCost(p, n))); }
+      set('total-' + p.id, won(totalCost(p)));
+      set('margin-' + p.id, marginText(num(p.contract), totalCost(p)));
+      set('prog-' + p.id, getProjectProgress(p) + '%');
+      document.getElementById('month-sum').innerHTML = monthSummary();
+      persistData('현장 공정 수정');
+    }
+    window.setInfo = (id, k, v) => { const p = findP(id); p[k] = k === 'contract' ? Math.max(0, num(v)) : v.trim(); if (k === 'name') document.getElementById('title-' + id).textContent = p[k]; refresh(p); };
+    window.setProc = (id, n, k, v) => { const p = findP(id); procs(p)[n][k] = k === 'pct' ? Math.min(100, Math.max(0, num(v))) : Math.max(0, num(v)); refresh(p, n); };
+    window.setMat = (id, n, i, k, v) => { const p = findP(id); procs(p)[n].mats[i][k] = k === 'amt' ? num(v) : v; refresh(p, n); };
+    window.addProc = id => {
+      const p = findP(id), n = document.getElementById('newproc-' + id).value.replace(/[<>&"'`\\]/g, '').trim();
+      if (!n || names(p).includes(n) || n in Object.prototype) return showToast('새로운 항목 이름을 입력해주세요.');
+      (p.extra = p.extra || []).push(n); procs(p); persistData('항목 추가'); renderAll();
+    };
+    window.delProc = (id, n) => {
+      if (!confirm(n + ' 항목을 삭제할까요?')) return;
+      const p = findP(id); p.extra = p.extra.filter(x => x !== n); delete p.proc[n]; persistData('항목 삭제'); renderAll();
+    };
+    window.addMat = (id, n) => { procs(findP(id))[n].mats.push({ name: '', amt: 0 }); persistData('자재 추가'); renderAll(); };
+    window.delMat = (id, n, i) => { procs(findP(id))[n].mats.splice(i, 1); persistData('자재 삭제'); renderAll(); };
+
+    function renderInterior(container) {
+      const m = computeMonthMetrics(currentMonth);
+      const pendingTasksCount = appData.projects.reduce((acc, p) => acc + p.tasks.filter(t => !t.done).length, 0);
+
+      container.innerHTML = `
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 flex-1">
+            <div class="card p-4">
+              <span class="text-xs text-stone">진행 현장</span>
+              <div class="text-xl font-bold text-charcoal mt-1">${appData.projects.filter(p => p.status === '진행중').length}곳</div>
+            </div>
+            <div class="card p-4">
+              <span class="text-xs text-stone">전체 평균 공정률</span>
+              <div class="text-xl font-bold text-terracotta mt-1">${m.interiorRate}%</div>
+            </div>
+            <div class="card p-4 col-span-2 sm:col-span-1">
+              <span class="text-xs text-stone">미완료 발주/체크</span>
+              <div class="text-xl font-bold text-charcoal mt-1">${pendingTasksCount}건</div>
+            </div>
+          </div>
+          <button onclick="openProjectModal()" class="px-5 py-3 rounded-xl bg-charcoal text-white text-xs font-semibold hover:bg-charcoal/90 transition shrink-0">
+            + 새 현장 추가
+          </button>
+        </div>
+
+        <div class="card p-4"><h3 class="text-sm font-bold text-charcoal mb-2">이 달 착공 현장 합계</h3><div id="month-sum" class="grid grid-cols-2 gap-2">${monthSummary()}</div></div>
+
+        <div class="space-y-6">
+          ${appData.projects.map(p => {
+            const progress = getProjectProgress(p);
+            const isAuto = p.autoProgress !== false;
+            return `
+              <div class="card p-5 sm:p-6 space-y-5">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-borderline">
+                  <div>
+                    <div class="flex items-center gap-2">
+                      <span class="px-2 py-0.5 rounded-md bg-terracotta/10 text-terracotta text-[11px] font-semibold">${p.status}</span>
+                      <h3 id="title-${p.id}" class="text-base font-bold text-charcoal">${p.name}</h3>
+                    </div>
+                    <p class="text-xs text-stone mt-1">${p.startDate} ~ ${p.endDate}</p>
+                  </div>
+                  <div class="flex items-center gap-3">
+                    <div class="text-right">
+                      <span class="text-xs text-stone">공정률</span>
+                      <div id="prog-${p.id}" class="text-lg font-bold text-terracotta">${progress}%</div>
+                    </div>
+                    <button onclick="openProjectModal('${p.id}')" class="text-xs text-stone hover:text-charcoal px-2 py-1 rounded-lg hover:bg-canvas">수정</button>
+                    <button onclick="deleteProject('${p.id}')" class="text-xs text-stone hover:text-terracotta px-2 py-1 rounded-lg hover:bg-terracotta/10">삭제</button>
+                  </div>
+                </div>
+
+                ${procBlock(p)}
+
+                <div class="pt-4 border-t border-borderline space-y-3">
+                  <h4 class="text-xs font-bold text-charcoal">체크할 일 (발주 · 자재확인 · 시공체크 · 정산)</h4>
+                  <div class="space-y-2">
+                    ${p.tasks.map(t => `
+                      <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-canvas/60 border border-borderline/70">
+                        <div class="flex items-center gap-2.5 min-w-0">
+                          <input type="checkbox" ${t.done ? 'checked' : ''} onchange="toggleProjectTask('${p.id}', '${t.id}')" class="w-4 h-4 rounded accent-charcoal cursor-pointer" />
+                          <span class="px-1.5 py-0.5 rounded bg-surface border border-borderline text-[10px] font-semibold text-stone shrink-0">[${t.tag}]</span>
+                          <span class="text-xs ${t.done ? 'line-through text-stone' : 'text-charcoal font-medium'} truncate">${t.text}</span>
+                        </div>
+                        <div class="flex items-center gap-2 shrink-0">
+                          <span class="text-[11px] text-stone">${t.due || ''}</span>
+                          <button onclick="deleteProjectTask('${p.id}', '${t.id}')" class="text-stone hover:text-terracotta p-0.5"><i data-lucide="x" class="w-3.5 h-3.5"></i></button>
+                        </div>
+                      </div>
+                    `).join('')}
+                  </div>
+
+                  <form onsubmit="addProjectTask(event, '${p.id}')" class="flex flex-wrap sm:flex-nowrap gap-2 pt-1">
+                    <select id="ptag-${p.id}" class="px-2.5 py-2 rounded-xl border border-borderline bg-canvas text-xs text-charcoal">
+                      <option value="발주">발주</option>
+                      <option value="자재확인">자재확인</option>
+                      <option value="시공체크">시공체크</option>
+                      <option value="미팅">미팅</option>
+                      <option value="정산">정산</option>
+                    </select>
+                    <input id="ptext-${p.id}" type="text" placeholder="발주 자재 또는 체크할 일 입력..." class="flex-1 min-w-[160px] px-3 py-2 rounded-xl border border-borderline bg-canvas text-xs" required />
+                    <input id="pdue-${p.id}" type="date" value="${selectedTodoDate}" class="px-2.5 py-2 rounded-xl border border-borderline bg-canvas text-xs text-stone" />
+                    <button type="submit" class="px-3.5 py-2 rounded-xl bg-charcoal text-white text-xs font-medium hover:bg-charcoal/90 transition">추가</button>
+                  </form>
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `;
+    }
+
+    window.openProjectModal = function(editId = '') {
+      const p = editId ? appData.projects.find(x => x.id === editId) : null;
+      document.getElementById('project-modal-title').textContent = p ? '현장 정보 수정' : '새 인테리어 현장 추가';
+      document.getElementById('proj-edit-id').value = p ? p.id : '';
+      document.getElementById('proj-name-input').value = p ? p.name : '';
+      document.getElementById('proj-loc-input').value = p ? p.location : '';
+      document.getElementById('proj-status-input').value = p ? p.status : '진행중';
+      document.getElementById('proj-start-input').value = p ? p.startDate : selectedTodoDate;
+      document.getElementById('proj-end-input').value = p ? p.endDate : '';
+      const modal = document.getElementById('project-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      lucide.createIcons();
+    };
+
+    window.saveProjectModal = function() {
+      const editId = document.getElementById('proj-edit-id').value;
+      const name = document.getElementById('proj-name-input').value.trim();
+      const location = document.getElementById('proj-loc-input').value.trim();
+      const status = document.getElementById('proj-status-input').value;
+      const startDate = document.getElementById('proj-start-input').value;
+      const endDate = document.getElementById('proj-end-input').value;
+      if (!name) return showToast('현장명을 입력해주세요.');
+
+      if (editId) {
+        const p = appData.projects.find(x => x.id === editId);
+        if (p) { p.name = name; p.location = location || '미지정'; p.status = status; p.startDate = startDate; p.endDate = endDate; }
+        persistData('현장 정보 수정');
+        showToast('현장 정보가 수정되었습니다.');
+      } else {
+        appData.projects.unshift({
+          id: 'p_' + Date.now(), name, location: location || '미지정', startDate: startDate || selectedTodoDate, endDate: endDate || '', status,
+          autoProgress: true, manualProgress: 0,
+          stages: DEFAULT_STAGES.map(s => ({ name: s, done: false })), tasks: []
+        });
+        persistData('새 현장 등록');
+        showToast('새 현장이 등록되었습니다.');
+      }
+      closeModal('project-modal');
+      renderAll();
+    };
+
+    window.toggleProjectAutoProgress = (projId, checked) => {
+      const p = appData.projects.find(x => x.id === projId);
+      if (p) {
+        p.autoProgress = checked;
+        if (!checked && typeof p.manualProgress !== 'number') p.manualProgress = getProjectProgress(p);
+        persistData('공정률 모드 변경');
+        renderAll();
+      }
+    };
+    window.setProjectManualProgress = (projId, val) => {
+      const p = appData.projects.find(x => x.id === projId);
+      if (p) { p.manualProgress = Number(val); persistData('공정률 수동 조절'); renderAll(); }
+    };
+    window.deleteProject = (id) => { appData.projects = appData.projects.filter(p => p.id !== id); persistData('현장 삭제'); renderAll(); showToast('현장이 삭제되었습니다.'); };
+    window.toggleProjectStage = (projId, idx) => {
+      const p = appData.projects.find(x => x.id === projId);
+      if (p && p.stages[idx]) { p.stages[idx].done = !p.stages[idx].done; persistData('공정 체크'); renderAll(); }
+    };
+    window.addProjectTask = (e, projId) => {
+      e.preventDefault();
+      const p = appData.projects.find(x => x.id === projId);
+      const tag = document.getElementById(`ptag-${projId}`).value;
+      const text = document.getElementById(`ptext-${projId}`).value.trim();
+      const due = document.getElementById(`pdue-${projId}`).value;
+      if (!p || !text) return;
+      p.tasks.push({ id: 'pt_' + Date.now(), tag, text, due, done: false });
+      persistData('현장 체크 추가');
+      renderAll();
+      showToast('현장 체크 항목이 추가되었습니다.');
+    };
+    window.toggleProjectTask = (projId, taskId) => {
+      const p = appData.projects.find(x => x.id === projId);
+      const t = p && p.tasks.find(x => x.id === taskId);
+      if (t) { t.done = !t.done; persistData('현장 체크 완료'); renderAll(); }
+    };
+    window.deleteProjectTask = (projId, taskId) => {
+      const p = appData.projects.find(x => x.id === projId);
+      if (p) { p.tasks = p.tasks.filter(x => x.id !== taskId); persistData('현장 체크 삭제'); renderAll(); }
+    };
+
+    // -------------------------------------------------------------------------
+    // MODULE 6: 태오 학습률 & 놀이비율
+    // -------------------------------------------------------------------------
+    function renderTaeo(container) {
+      const m = computeMonthMetrics(currentMonth);
+      const dayLog = appData.taeoLogs[selectedTaeoDate] || { learning: [], play: [] };
+
+      const dayPlanned = dayLog.learning.length;
+      const dayDone = dayLog.learning.filter(l => l.done).length;
+      const dayLearnRate = dayPlanned > 0 ? Math.round((dayDone / dayPlanned) * 100) : 0;
+      const dayLearnMin = dayLog.learning.filter(l => l.done).reduce((a, b) => a + Number(b.duration || 0), 0);
+      const dayPlayMin = dayLog.play.reduce((a, b) => a + Number(b.duration || 0), 0);
+      const dayTotalMin = dayLearnMin + dayPlayMin;
+      const dayLearnPct = dayTotalMin > 0 ? Math.round((dayLearnMin / dayTotalMin) * 100) : 0;
+      const dayPlayPct = dayTotalMin > 0 ? 100 - dayLearnPct : 0;
+
+      container.innerHTML = `
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          <div class="card p-5">
+            <span class="text-xs text-stone">${getMonthLabel(currentMonth)} 태오 학습률</span>
+            <div class="text-2xl font-bold text-slateaccent mt-1">${m.taeoLearningRate}%</div>
+          </div>
+          <div class="card p-5">
+            <span class="text-xs text-stone">월간 학습 : 놀이 비율</span>
+            <div class="text-xl font-bold text-charcoal mt-1">${m.taeoLearnRatio}% : ${m.taeoPlayRatio}%</div>
+            <p class="text-[11px] text-stone mt-0.5">학습 ${m.taeoLearnMin}분 / 놀이 ${m.taeoPlayMin}분</p>
+          </div>
+          <div class="card p-5">
+            <span class="text-xs text-stone">선택일(${selectedTaeoDate.slice(5)}) 학습률</span>
+            <div class="text-2xl font-bold text-sage mt-1">${dayLearnRate}%</div>
+          </div>
+          <div class="card p-5">
+            <span class="text-xs text-stone">선택일 학습 : 놀이</span>
+            <div class="text-xl font-bold text-charcoal mt-1">${dayLearnPct}% : ${dayPlayPct}%</div>
+            <div class="w-full h-1.5 bg-canvas rounded-full mt-2 overflow-hidden flex">
+              <div class="h-full bg-slateaccent" style="width:${dayLearnPct}%"></div>
+              <div class="h-full bg-ochre" style="width:${dayPlayPct}%"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <div class="lg:col-span-8 space-y-5">
+            <div class="flex items-center justify-between">
+              <h3 class="text-sm font-bold text-charcoal">태오 일일 기록</h3>
+              <input type="date" value="${selectedTaeoDate}" onchange="changeTaeoDate(this.value)" class="px-3 py-1.5 rounded-xl border border-borderline bg-surface text-xs font-medium text-charcoal" />
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+              <div class="card p-5 space-y-4">
+                <div class="flex items-center justify-between">
+                  <h4 class="text-sm font-bold text-slateaccent">학습 체크</h4>
+                  <span class="text-xs text-stone">${dayLearnMin}분 완료</span>
+                </div>
+                <div class="space-y-2">
+                  ${dayLog.learning.length === 0 ? `<p class="text-xs text-stone py-4 text-center">등록된 학습이 없습니다.</p>` : dayLog.learning.map(l => `
+                    <div class="flex items-center justify-between p-2.5 rounded-xl bg-canvas/60 border border-borderline/70">
+                      <label class="flex items-center gap-2.5 cursor-pointer flex-1">
+                        <input type="checkbox" ${l.done ? 'checked' : ''} onchange="toggleTaeoLearning('${l.id}')" class="w-4 h-4 accent-slateaccent" />
+                        <span class="text-xs ${l.done ? 'line-through text-stone' : 'text-charcoal font-medium'}">${l.name}</span>
+                      </label>
+                      <div class="flex items-center gap-2">
+                        <span class="text-[11px] text-stone">${l.duration}분</span>
+                        <button onclick="deleteTaeoItem('learning', '${l.id}')" class="text-stone hover:text-terracotta"><i data-lucide="x" class="w-3.5 h-3.5"></i></button>
+                      </div>
+                    </div>
+                  `).join('')}
+                </div>
+                <form onsubmit="addTaeoItem(event, 'learning')" class="flex gap-1.5 pt-2 border-t border-borderline">
+                  <input id="taeo-learn-name" type="text" placeholder="학습명 (예: 책 읽기)" class="flex-1 min-w-0 px-2.5 py-2 rounded-xl border border-borderline bg-canvas text-xs" required />
+                  <input id="taeo-learn-min" type="number" min="5" value="30" class="w-16 px-2 py-2 rounded-xl border border-borderline bg-canvas text-xs text-right" required />
+                  <button type="submit" class="px-3 py-2 rounded-xl bg-slateaccent text-white text-xs font-medium">추가</button>
+                </form>
+              </div>
+
+              <div class="card p-5 space-y-4">
+                <div class="flex items-center justify-between">
+                  <h4 class="text-sm font-bold text-ochre">놀이 체크</h4>
+                  <span class="text-xs text-stone">${dayPlayMin}분 기록</span>
+                </div>
+                <div class="space-y-2">
+                  ${dayLog.play.length === 0 ? `<p class="text-xs text-stone py-4 text-center">등록된 놀이가 없습니다.</p>` : dayLog.play.map(p => `
+                    <div class="flex items-center justify-between p-2.5 rounded-xl bg-canvas/60 border border-borderline/70">
+                      <span class="text-xs font-medium text-charcoal">${p.name}</span>
+                      <div class="flex items-center gap-2">
+                        <span class="text-[11px] font-semibold text-ochre">${p.duration}분</span>
+                        <button onclick="deleteTaeoItem('play', '${p.id}')" class="text-stone hover:text-terracotta"><i data-lucide="x" class="w-3.5 h-3.5"></i></button>
+                      </div>
+                    </div>
+                  `).join('')}
+                </div>
+                <form onsubmit="addTaeoItem(event, 'play')" class="flex gap-1.5 pt-2 border-t border-borderline">
+                  <input id="taeo-play-name" type="text" placeholder="놀이명 (예: 레고, 놀이터)" class="flex-1 min-w-0 px-2.5 py-2 rounded-xl border border-borderline bg-canvas text-xs" required />
+                  <input id="taeo-play-min" type="number" min="5" value="40" class="w-16 px-2 py-2 rounded-xl border border-borderline bg-canvas text-xs text-right" required />
+                  <button type="submit" class="px-3 py-2 rounded-xl bg-ochre text-white text-xs font-medium">추가</button>
+                </form>
+              </div>
+            </div>
+          </div>
+
+          <div class="card p-5 sm:p-6 lg:col-span-4 flex flex-col">
+            <h3 class="text-sm font-bold text-charcoal mb-1">월간 학습 vs 놀이 비율</h3>
+            <p class="text-xs text-stone mb-4">${getMonthLabel(currentMonth)} 누적 시간 기준</p>
+            <div class="relative flex-1 min-h-[220px] flex items-center justify-center">
+              <canvas id="taeo-ratio-chart"></canvas>
+            </div>
+          </div>
+        </div>
+      `;
+
+      chartInstances['taeoRatio'] = new Chart(document.getElementById('taeo-ratio-chart').getContext('2d'), {
+        type: 'doughnut',
+        data: {
+          labels: ['학습 시간 (분)', '놀이 시간 (분)'],
+          datasets: [{ data: [m.taeoLearnMin, m.taeoPlayMin], backgroundColor: ['#4A6B82', '#C29B48'], borderWidth: 0 }]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false, cutout: '65%',
+          plugins: { legend: { position: 'bottom', labels: { font: { size: 11, family: 'Noto Sans KR' } } } }
+        }
+      });
+    }
+
+    window.changeTaeoDate = (val) => { selectedTaeoDate = val; renderAll(); };
+    window.addTaeoItem = (e, type) => {
+      e.preventDefault();
+      if (!appData.taeoLogs[selectedTaeoDate]) appData.taeoLogs[selectedTaeoDate] = { learning: [], play: [] };
+      const nameEl = document.getElementById(type === 'learning' ? 'taeo-learn-name' : 'taeo-play-name');
+      const minEl = document.getElementById(type === 'learning' ? 'taeo-learn-min' : 'taeo-play-min');
+      const name = nameEl.value.trim();
+      const duration = Number(minEl.value) || 0;
+      if (!name || duration <= 0) return;
+      if (type === 'learning') appData.taeoLogs[selectedTaeoDate].learning.push({ id: 'tl_' + Date.now(), name, duration, done: false });
+      else appData.taeoLogs[selectedTaeoDate].play.push({ id: 'tp_' + Date.now(), name, duration });
+      persistData('태오 기록 추가');
+      renderAll();
+    };
+    window.toggleTaeoLearning = (id) => {
+      const item = appData.taeoLogs[selectedTaeoDate]?.learning.find(x => x.id === id);
+      if (item) { item.done = !item.done; persistData('태오 학습 체크'); renderAll(); }
+    };
+    window.deleteTaeoItem = (type, id) => {
+      const log = appData.taeoLogs[selectedTaeoDate];
+      if (log) { log[type] = log[type].filter(x => x.id !== id); persistData('태오 기록 삭제'); renderAll(); }
+    };
+
+    // -------------------------------------------------------------------------
+    // MODULE 7: 가계부
+    // -------------------------------------------------------------------------
+    function renderLedger(container) {
+      const m = computeMonthMetrics(currentMonth);
+      const expensePct = m.budget > 0 ? Math.round((m.totalExpense / m.budget) * 100) : 0;
+      const monthTx = appData.ledgerTransactions
+        .filter(t => t.date.startsWith(currentMonth))
+        .filter(t => ledgerFilterCat === '전체' || t.category === ledgerFilterCat)
+        .sort((a, b) => b.date.localeCompare(a.date));
+
+      const catTotals = {};
+      LEDGER_CATEGORIES.forEach(c => catTotals[c] = 0);
+      appData.ledgerTransactions
+        .filter(t => t.date.startsWith(currentMonth) && t.type === 'expense')
+        .forEach(t => { catTotals[t.category] = (catTotals[t.category] || 0) + Number(t.amount); });
+
+      container.innerHTML = `
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          <div class="card p-5">
+            <span class="text-xs text-stone">월 목표 예산</span>
+            <div class="flex items-center gap-1 mt-1">
+              <input type="number" step="100000" value="${m.budget}" onchange="updateLedgerBudget(this.value)" class="w-full text-lg font-bold text-charcoal bg-canvas border border-borderline rounded-lg px-2 py-0.5" />
+            </div>
+          </div>
+          <div class="card p-5">
+            <span class="text-xs text-stone">총 수입</span>
+            <div class="text-xl font-bold text-sage mt-1.5">${formatKRW(m.totalIncome)}</div>
+          </div>
+          <div class="card p-5">
+            <span class="text-xs text-stone">총 지출 (예산 ${expensePct}%)</span>
+            <div class="text-xl font-bold text-terracotta mt-1.5">${formatKRW(m.totalExpense)}</div>
+          </div>
+          <div class="card p-5">
+            <span class="text-xs text-stone">순수지 (잔액)</span>
+            <div class="text-xl font-bold text-charcoal mt-1.5">${formatKRW(m.balance)}</div>
+          </div>
+        </div>
+
+        <div class="card p-5">
+          <h3 class="text-sm font-bold text-charcoal mb-3">내역 빠른 입력</h3>
+          <form onsubmit="addLedgerTx(event)" class="grid grid-cols-2 sm:grid-cols-12 gap-2.5">
+            <input id="tx-date" type="date" value="${selectedTodoDate}" class="col-span-1 sm:col-span-2 px-3 py-2 rounded-xl border border-borderline bg-canvas text-xs" required />
+            <select id="tx-type" class="col-span-1 sm:col-span-2 px-3 py-2 rounded-xl border border-borderline bg-canvas text-xs">
+              <option value="expense">지출</option>
+              <option value="income">수입</option>
+            </select>
+            <select id="tx-cat" class="col-span-1 sm:col-span-2 px-3 py-2 rounded-xl border border-borderline bg-canvas text-xs">
+              ${LEDGER_CATEGORIES.map(c => `<option value="${c}">${c}</option>`).join('')}
+              <option value="수입">수입</option>
+            </select>
+            <input id="tx-amount" type="number" min="100" placeholder="금액 (원)" class="col-span-1 sm:col-span-2 px-3 py-2 rounded-xl border border-borderline bg-canvas text-xs" required />
+            <input id="tx-memo" type="text" placeholder="메모 (예: 마트 장보기)" class="col-span-2 sm:col-span-3 px-3 py-2 rounded-xl border border-borderline bg-canvas text-xs" required />
+            <button type="submit" class="col-span-2 sm:col-span-1 py-2 rounded-xl bg-charcoal text-white text-xs font-semibold hover:bg-charcoal/90 transition">저장</button>
+          </form>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <div class="card p-5 sm:p-6 lg:col-span-5 flex flex-col">
+            <h3 class="text-sm font-bold text-charcoal mb-4">카테고리별 지출 비중</h3>
+            <div class="relative flex-1 min-h-[240px] flex items-center justify-center">
+              <canvas id="ledger-cat-chart"></canvas>
+            </div>
+          </div>
+
+          <div class="card p-5 sm:p-6 lg:col-span-7 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h3 class="text-sm font-bold text-charcoal">거래 내역 (${monthTx.length}건)</h3>
+              <select onchange="changeLedgerFilter(this.value)" class="px-2.5 py-1.5 rounded-xl border border-borderline bg-canvas text-xs">
+                <option value="전체" ${ledgerFilterCat === '전체' ? 'selected' : ''}>전체 카테고리</option>
+                ${LEDGER_CATEGORIES.map(c => `<option value="${c}" ${ledgerFilterCat === c ? 'selected' : ''}>${c}</option>`).join('')}
+                <option value="수입" ${ledgerFilterCat === '수입' ? 'selected' : ''}>수입</option>
+              </select>
+            </div>
+
+            <div class="space-y-2 max-h-[340px] overflow-y-auto pr-1">
+              ${monthTx.length === 0 ? `<p class="text-xs text-stone py-8 text-center">등록된 거래 내역이 없습니다.</p>` : monthTx.map(t => `
+                <div class="flex items-center justify-between gap-3 p-3 rounded-xl bg-canvas/60 border border-borderline/60">
+                  <div class="min-w-0">
+                    <div class="flex items-center gap-2">
+                      <span class="text-[11px] text-stone">${t.date.slice(5)}</span>
+                      <span class="px-1.5 py-0.5 rounded bg-surface border border-borderline text-[10px] font-medium text-charcoal">${t.category}</span>
+                      <span class="text-xs font-medium text-charcoal truncate">${t.memo}</span>
+                    </div>
+                  </div>
+                  <div class="flex items-center gap-2 shrink-0">
+                    <span class="text-xs font-bold ${t.type === 'income' ? 'text-sage' : 'text-charcoal'}">
+                      ${t.type === 'income' ? '+' : '-'}${formatKRW(t.amount)}
+                    </span>
+                    <button onclick="deleteLedgerTx('${t.id}')" class="text-stone hover:text-terracotta p-0.5"><i data-lucide="x" class="w-3.5 h-3.5"></i></button>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+
+      chartInstances['ledgerCat'] = new Chart(document.getElementById('ledger-cat-chart').getContext('2d'), {
+        type: 'doughnut',
+        data: {
+          labels: LEDGER_CATEGORIES,
+          datasets: [{ data: LEDGER_CATEGORIES.map(c => catTotals[c]), backgroundColor: ['#4A6B82', '#1D1D1B', '#C29B48', '#5C7C6B', '#B86B52', '#8A7B9E', '#7F9A95', '#B8B4A7'], borderWidth: 0 }]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false, cutout: '62%',
+          plugins: {
+            legend: { position: 'bottom', labels: { font: { size: 11, family: 'Noto Sans KR' }, boxWidth: 10 } },
+            tooltip: { callbacks: { label: ctx => `${ctx.label}: ${formatKRW(ctx.raw)}` } }
+          }
+        }
+      });
+    }
+
+    window.updateLedgerBudget = (val) => {
+      const num = Number(val);
+      if (num > 0) { appData.ledgerBudgets[currentMonth] = num; persistData('가계부 예산 수정'); renderAll(); showToast('월 예산이 변경되었습니다.'); }
+    };
+    window.changeLedgerFilter = (val) => { ledgerFilterCat = val; renderAll(); };
+    window.addLedgerTx = (e) => {
+      e.preventDefault();
+      const date = document.getElementById('tx-date').value;
+      const type = document.getElementById('tx-type').value;
+      const category = document.getElementById('tx-cat').value;
+      const amount = Number(document.getElementById('tx-amount').value);
+      const memo = document.getElementById('tx-memo').value.trim();
+      if (!date || !amount || !memo) return;
+      appData.ledgerTransactions.push({ id: 'l_' + Date.now(), date, type, category: type === 'income' ? '수입' : category, amount, memo });
+      persistData('가계부 내역 추가');
+      renderAll();
+      showToast('가계부 내역이 저장되었습니다.');
+    };
+    window.deleteLedgerTx = (id) => {
+      appData.ledgerTransactions = appData.ledgerTransactions.filter(t => t.id !== id);
+      persistData('가계부 내역 삭제');
+      renderAll();
+      showToast('내역이 삭제되었습니다.');
+    };
+
+    window.closeModal = function(id) {
+      const modal = document.getElementById(id);
+      if (modal) { modal.classList.add('hidden'); modal.classList.remove('flex'); }
+    };
+
+    // =========================================================================
+    // 7. INITIALIZATION
+    // =========================================================================
+    async function initApp() {
+      // Load saved data from IndexedDB or LocalStorage
+      try {
+        const idbData = await idbGet('kv', 'main_data');
+        if (idbData) {
+          appData = JSON.parse(idbData);
+        } else {
+          const lsData = localStorage.getItem(LOCAL_STORAGE_KEY);
+          if (lsData) appData = JSON.parse(lsData);
+        }
+      } catch (e) {
+        console.warn('Using default sample data:', e);
+      }
+
+      // Check for previously linked FileSystemFileHandle
+      try {
+        const savedHandle = await idbGet('handles', 'backup_file');
+        if (savedHandle) savedHandleFromIDB = savedHandle;
+      } catch (e) {}
+
+      lastSavedTimeStr = getTimeHHMMSS();
+      updateBackupStatusUI('local');
+      renderAll();
+    }
+
+    window.addEventListener('DOMContentLoaded', initApp);
+  </script>
+</body>
+</html>
