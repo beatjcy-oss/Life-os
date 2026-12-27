@@ -129,6 +129,8 @@
           <i data-lucide="chevron-right" class="w-3.5 h-3.5 text-stone hidden sm:inline"></i>
         </button>
 
+        <button id="sync-btn" class="px-2.5 py-1.5 bg-charcoal text-white text-[11px] font-semibold">로그인</button>
+
         <!-- Global Month Selector -->
         <div class="flex items-center bg-surface border border-borderline rounded-xl p-1 shadow-xs">
           <button onclick="changeMonth(-1)" class="p-1.5 rounded-lg hover:bg-canvas text-stone hover:text-charcoal transition" aria-label="이전 달">
@@ -2605,7 +2607,79 @@
       renderAll();
     }
 
-    window.addEventListener('DOMContentLoaded', initApp);
+    window.addEventListener('DOMContentLoaded', () => initApp().then(startSync));
+  </script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+  <script>
+// Firebase 동기화 (users/{uid}/data/main)
+const LINK_KEY = 'lwos_sync_uid', DIRTY_KEY = 'lwos_sync_dirty';
+const savePersist = persistData;
+let syncRef = null, syncReady = false, unsub = null, pushTimer = null;
+
+persistData = function (reason) {
+  savePersist(reason);
+  localStorage.setItem(DIRTY_KEY, String(Date.now()));
+  if (syncReady) { clearTimeout(pushTimer); pushTimer = setTimeout(push, 1000); }
+};
+
+if (window.firebase) firebase.initializeApp({
+  apiKey: "AIzaSyDJBugBsN7kpPQ-hijwjEpOpEMEi29TwQA",
+  authDomain: "jichang-496b1.firebaseapp.com",
+  projectId: "jichang-496b1",
+  appId: "1:16959879886:web:ef7e8bcee52256787eee9f"
+});
+
+function push() {
+  if (!syncRef) return;
+  const mark = localStorage.getItem(DIRTY_KEY);
+  syncRef.set({ json: JSON.stringify(appData), updatedAt: Date.now() })
+    .then(() => { if (localStorage.getItem(DIRTY_KEY) === mark) localStorage.removeItem(DIRTY_KEY); })
+    .catch(e => showToast('동기화 실패: ' + e.code));
+}
+
+async function applyRemote(json) {
+  if (json === JSON.stringify(appData)) return;
+  await saveAutoSnapshot('동기화 전 자동 보관');
+  appData = JSON.parse(json);
+  savePersist('클라우드 동기화');
+  renderAll();
+}
+
+function startSync() {
+  const btn = document.getElementById('sync-btn');
+  if (!window.firebase) { btn.textContent = '오프라인'; return; }
+  firebase.auth().onAuthStateChanged(user => {
+    if (unsub) unsub();
+    clearTimeout(pushTimer);
+    syncRef = null; syncReady = false; unsub = null;
+    btn.textContent = user ? '동기화 중 · 로그아웃' : '로그인';
+    if (!user) return;
+    syncRef = firebase.firestore().doc(`users/${user.uid}/data/main`);
+    unsub = syncRef.onSnapshot({ includeMetadataChanges: true }, async snap => {
+      if (snap.metadata.hasPendingWrites || snap.metadata.fromCache) return;
+      if (!syncReady) {
+        const linked = localStorage.getItem(LINK_KEY) === user.uid;
+        const dirty = localStorage.getItem(DIRTY_KEY);
+        let useCloud = snap.exists;
+        if (useCloud && (!linked || dirty) && snap.data().json !== JSON.stringify(appData)) {
+          useCloud = confirm('클라우드 데이터와 이 기기의 데이터가 다릅니다.\n\n[확인] 클라우드 데이터 가져오기\n[취소] 이 기기 데이터를 클라우드에 올리기');
+        }
+        syncReady = true;
+        localStorage.setItem(LINK_KEY, user.uid);
+        if (useCloud) { localStorage.removeItem(DIRTY_KEY); await applyRemote(snap.data().json); }
+        else push();
+      } else if (snap.exists) await applyRemote(snap.data().json);
+    }, e => showToast('동기화 실패: ' + e.code));
+  });
+  btn.onclick = () => {
+    const auth = firebase.auth();
+    if (auth.currentUser) return auth.signOut();
+    auth.signInWithPopup(new firebase.auth.GoogleAuthProvider())
+      .catch(e => showToast('로그인 실패: ' + e.code));
+  };
+}
   </script>
 </body>
 </html>
