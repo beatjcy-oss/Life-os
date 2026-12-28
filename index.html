@@ -1293,6 +1293,7 @@
             <input name="amount" type="tel" data-money placeholder="금액" class="${input}" required />
             <select name="category" class="${input}">${['식비', '생활/쇼핑', '교통/차량', '육아/교육', '주거/고정비', '건강/운동'].map(c => `<option>${c}</option>`).join('')}</select>
             <input name="memo" placeholder="메모" class="${input}" /><button class="${btn}">지출 저장</button></form>`)}
+        ${appData.projects.length ? card('현장 경비', `<form onsubmit="addExpense(event)" class="grid grid-cols-2 gap-2"><select name="site" class="${input} col-span-2">${appData.projects.filter(p => p.status !== '완료').map(p => `<option value="${p.id}">${esc(p.name)}</option>`).join('')}</select>${expFields(today)}<button class="${btn} col-span-2">현장 경비 저장</button></form>`) : ''}
         ${card('4. 러닝', `<form onsubmit="quickRun(event)" class="flex gap-2"><input name="km" type="number" step="0.01" min="0.01" value="${run.km || ''}" placeholder="km" class="${input} w-20" required /><input name="memo" value="${esc(run.memo)}" placeholder="메모" class="${input} flex-1" /><button class="${btn}">저장</button></form>`)}
         ${card('5. 마감 체크 (3일 이내·지난 것)', taskList(tasks.filter(urgent)))}
         ${card('6. 태오', `${taeo.learning.map(l => check(l.done, `toggleTaeoLearning('${l.id}')`, `${l.name} ${l.duration}분`)).join('')}
@@ -2062,6 +2063,31 @@
     getProjectProgress = p => Math.round(names(p).reduce((a, n) => a + num(procs(p)[n].pct), 0) / names(p).length);
     const marginText = (sale, cost) => sale ? `${won(sale - cost)} (${((sale - cost) / sale * 100).toFixed(1)}%)` : '공사비 미입력';
 
+    const EXP_CATS = ['식대', '교통·주유', '주차', '소모품', '운반·폐기물', '기타'];
+    const expTotal = p => (p.expenses || []).reduce((a, x) => a + num(x.amt), 0);
+    const expByCat = p => EXP_CATS.map(c => [c, (p.expenses || []).filter(x => x.cat === c).reduce((a, x) => a + num(x.amt), 0)]).filter(x => x[1]).map(([c, v]) => c + ' ' + won(v)).join(' · ');
+    const expFields = today => `<input name="date" type="date" value="${today}" class="${cls}" required /><select name="cat" class="${cls}">${EXP_CATS.map(c => `<option>${c}</option>`).join('')}</select>
+      <input name="amt" type="tel" data-money placeholder="금액" class="${cls}" required /><input name="memo" placeholder="메모" class="${cls}" />`;
+    function expBlock(p) {
+      const list = [...(p.expenses || [])].sort((a, b) => b.date.localeCompare(a.date));
+      return `<div class="space-y-2 pt-3 border-t border-borderline"><h4 class="text-xs font-bold text-charcoal">현장 경비 · ${won(expTotal(p))}</h4>
+        <p class="text-[11px] text-stone">${expByCat(p)}</p>
+        ${list.map(x => `<div class="flex items-center justify-between gap-2 text-xs"><span class="min-w-0 truncate">${esc(x.date.slice(5))} [${esc(x.cat)}] ${esc(x.memo)}</span><span class="shrink-0">${won(num(x.amt))} <button onclick="delExpense('${p.id}','${x.id}')" class="text-terracotta ml-2">삭제</button></span></div>`).join('')}
+        <form onsubmit="addExpense(event,'${p.id}')" class="grid grid-cols-2 gap-2">${expFields(ymd(new Date()))}<button class="col-span-2 py-2 bg-charcoal text-white text-xs">경비 추가</button></form></div>`;
+    }
+    function pushExpense(e, id) {
+      e.preventDefault();
+      const f = Object.fromEntries(new FormData(e.target)), p = findP(id || f.site);
+      if (!p || !num(f.amt)) return showToast('현장과 금액을 확인해주세요.');
+      (p.expenses = p.expenses || []).push({ id: 'e_' + Date.now(), date: f.date, cat: f.cat, amt: num(f.amt), memo: f.memo.trim() });
+      persistData('현장 경비 추가'); renderAll(); showToast('경비를 저장했습니다.');
+    }
+    window.addExpense = pushExpense;
+    window.delExpense = (id, eid) => {
+      if (!confirm('이 경비를 삭제할까요?')) return;
+      const p = findP(id); p.expenses = p.expenses.filter(x => x.id !== eid); persistData('현장 경비 삭제'); renderAll();
+    };
+
     function monthProjects() {
       return appData.projects.filter(p => (p.startDate || '').slice(0, 7) === currentMonth);
     }
@@ -2070,9 +2096,9 @@
       const sale = list.reduce((a, p) => a + num(p.contract), 0);
       const cost = list.reduce((a, p) => a + totalCost(p), 0);
       const priced = list.filter(p => num(p.contract));
-      const margin = marginText(sale, priced.reduce((a, p) => a + totalCost(p), 0));
+      const margin = marginText(sale, priced.reduce((a, p) => a + totalCost(p) + expTotal(p), 0));
       const rate = list.length ? Math.round(list.reduce((a, p) => a + getProjectProgress(p), 0) / list.length) : 0;
-      return [['총 공사비', won(sale)], ['총 실행가', won(cost)], ['실행 마진', margin], ['평균 진행률', rate + '%']]
+      return [['총 공사비', won(sale)], ['총 실행가', won(cost)], ['총 경비', won(list.reduce((a, p) => a + expTotal(p), 0))], ['실행 마진', margin], ['평균 진행률', rate + '%']]
         .map(([k, v]) => `<div class="p-3 rounded-xl bg-canvas"><p class="text-[11px] text-stone">${k}</p><p class="text-sm font-bold text-charcoal">${v}</p></div>`).join('');
     }
 
@@ -2102,8 +2128,9 @@
         <div class="p-3 rounded-xl bg-canvas text-xs space-y-1">
           <p>총 공사비: <b id="sale-${p.id}">${won(num(p.contract))}</b></p>
           <p>실행 총합: <b id="total-${p.id}">${won(totalCost(p))}</b></p>
-          <p>실행 마진: <b id="margin-${p.id}">${marginText(num(p.contract), totalCost(p))}</b></p>
-        </div>`;
+          <p>현장 경비: <b>${won(expTotal(p))}</b></p>
+          <p>실행 마진: <b id="margin-${p.id}">${marginText(num(p.contract), totalCost(p) + expTotal(p))}</b></p>
+        </div>${expBlock(p)}`;
     }
 
     function refresh(p, n) {
@@ -2111,7 +2138,7 @@
       if (n) { set('pct-' + p.id + n, num(procs(p)[n].pct)); set('cost-' + p.id + n, won(procCost(p, n))); }
       set('sale-' + p.id, won(num(p.contract)));
       set('total-' + p.id, won(totalCost(p)));
-      set('margin-' + p.id, marginText(num(p.contract), totalCost(p)));
+      set('margin-' + p.id, marginText(num(p.contract), totalCost(p) + expTotal(p)));
       set('prog-' + p.id, getProjectProgress(p) + '%');
       set('sum-prog-' + p.id, getProjectProgress(p) + '%');
       document.getElementById('month-sum').innerHTML = monthSummary();
