@@ -1290,7 +1290,7 @@
         ${card('2. 현장 체크', taskList(tasks.filter(t => !urgent(t))))}
         ${card('3. 지출', `<p class="text-xs text-stone">오늘 ${won(spent)}</p>
           <form onsubmit="quickExpense(event)" class="grid grid-cols-2 gap-2">
-            <input name="amount" type="number" min="1" placeholder="금액" class="${input}" required />
+            <input name="amount" type="tel" data-money placeholder="금액" class="${input}" required />
             <select name="category" class="${input}">${['식비', '생활/쇼핑', '교통/차량', '육아/교육', '주거/고정비', '건강/운동'].map(c => `<option>${c}</option>`).join('')}</select>
             <input name="memo" placeholder="메모" class="${input}" /><button class="${btn}">지출 저장</button></form>`)}
         ${card('4. 러닝', `<form onsubmit="quickRun(event)" class="flex gap-2"><input name="km" type="number" step="0.01" min="0.01" value="${run.km || ''}" placeholder="km" class="${input} w-20" required /><input name="memo" value="${esc(run.memo)}" placeholder="메모" class="${input} flex-1" /><button class="${btn}">저장</button></form>`)}
@@ -1307,7 +1307,7 @@
       persistData('오늘 화면 입력'); renderAll(); showToast('저장했습니다.');
     }
     window.quickTodo = e => quickSave(e, (f, d) => appData.todos.push({ id: 't_' + Date.now(), text: f.text.trim(), originalDate: d, scheduledDate: d, completed: false, wasPostponed: false, postponeCount: 0 }));
-    window.quickExpense = e => quickSave(e, (f, d) => appData.ledgerTransactions.push({ id: 'l_' + Date.now(), date: d, type: 'expense', category: f.category, amount: Number(f.amount), memo: f.memo.trim() }));
+    window.quickExpense = e => quickSave(e, (f, d) => appData.ledgerTransactions.push({ id: 'l_' + Date.now(), date: d, type: 'expense', category: f.category, amount: Number(f.amount.replace(/,/g, '')), memo: f.memo.trim() }));
     window.quickRun = e => quickSave(e, (f, d) => { appData.runningLogs[d] = { km: Number(f.km), memo: f.memo.trim() }; });
     window.quickTaeo = e => quickSave(e, (f, d) => {
       const log = appData.taeoLogs[d] || (appData.taeoLogs[d] = { learning: [], play: [] });
@@ -2018,12 +2018,25 @@
     // -------------------------------------------------------------------------
     // MODULE 5: 인테리어 프로젝트
     // -------------------------------------------------------------------------
+    // 금액 입력칸 세 자리 쉼표
+    const commas = v => String(v ?? '').replace(/[^\d-]/g, '').replace(/(?!^)-/g, '').replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+    document.addEventListener('input', e => {
+      const el = e.target;
+      if (!el.matches('[data-money]')) return;
+      const after = el.value.slice(el.selectionEnd).replace(/,/g, '').length;
+      el.value = commas(el.value);
+      let pos = el.value.length;
+      for (let n = 0; pos > 0 && n < after; pos--) if (el.value[pos - 1] !== ',') n++;
+      el.setSelectionRange(pos, pos);
+    });
+
     // 인테리어: 공정별 진행도 · 실행가 · 마진
     const PROCS = ['철거', '목공', '전기배선', '전기마감', '설비', '금속', '도장', '바닥', '가구', '기타마감'];
     const DETAIL = ['목공', '전기배선', '전기마감'];
     const names = p => [...PROCS, ...(p.extra || [])];
     const openProc = new Set();
-    const num = v => Number(v) || 0;
+    const openSite = new Set();
+    const num = v => Number(String(v ?? '').replace(/,/g, '').replace('−', '-')) || 0;
     const won = v => Math.round(v).toLocaleString('ko-KR') + '원';
     const esc = v => String(v ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
     const findP = id => appData.projects.find(p => p.id === id);
@@ -2065,19 +2078,19 @@
 
     const cls = 'w-full min-w-0 px-2.5 py-2 rounded-lg border border-borderline bg-canvas text-xs';
     const field = (label, value, handler, type = 'text') =>
-      `<label class="block text-[11px] text-stone">${label}<input type="${type}" value="${esc(value)}" onchange="${handler}" class="${cls}" /></label>`;
+      `<label class="block text-[11px] text-stone">${label}<input ${type === 'money' ? `type="tel" data-money value="${commas(value)}"` : `type="${type}" value="${esc(value)}"`} onchange="${handler}" class="${cls}" /></label>`;
 
     function procBlock(p) {
-      const info = [['name', '현장명'], ['client', '클라이언트 이름'], ['phone', '연락처', 'tel'], ['location', '주소'], ['contract', '총 공사비(원)', 'number']]
+      const info = [['name', '현장명'], ['client', '클라이언트 이름'], ['phone', '연락처', 'tel'], ['location', '주소'], ['contract', '총 공사비(원)', 'money']]
         .map(([k, l, t]) => field(l, p[k], `setInfo('${p.id}','${k}',this.value)`, t)).join('');
       const rows = names(p).map(n => {
         const d = procs(p)[n], key = p.id + n, a = `'${p.id}','${n}'`;
         const cost = DETAIL.includes(n)
-          ? `<div class="grid grid-cols-2 gap-2">${field('품수', d.pum || '', `setProc(${a},'pum',this.value)`, 'number')}${field('품 단가(원)', d.rate || '', `setProc(${a},'rate',this.value)`, 'number')}</div>
+          ? `<div class="grid grid-cols-2 gap-2">${field('품수', d.pum || '', `setProc(${a},'pum',this.value)`, 'number')}${field('품 단가(원)', d.rate || '', `setProc(${a},'rate',this.value)`, 'money')}</div>
              <p class="text-[11px] text-stone">자재 항목 / 금액</p>
-             ${d.mats.map((m, i) => `<div class="flex gap-2"><input value="${esc(m.name)}" placeholder="자재명" onchange="setMat(${a},${i},'name',this.value)" class="${cls}" /><input type="number" value="${m.amt || ''}" placeholder="금액" onchange="setMat(${a},${i},'amt',this.value)" class="${cls}" /><button onclick="delMat(${a},${i})" class="text-terracotta text-xs shrink-0">삭제</button></div>`).join('')}
+             ${d.mats.map((m, i) => `<div class="flex gap-2"><input value="${esc(m.name)}" placeholder="자재명" onchange="setMat(${a},${i},'name',this.value)" class="${cls}" /><input type="tel" data-money value="${commas(m.amt || '')}" placeholder="금액" onchange="setMat(${a},${i},'amt',this.value)" class="${cls}" /><button onclick="delMat(${a},${i})" class="text-terracotta text-xs shrink-0">삭제</button></div>`).join('')}
              <button onclick="addMat(${a})" class="text-xs font-semibold text-slateaccent">+ 자재 추가</button>`
-          : field('실행가(원)', d.cost || '', `setProc(${a},'cost',this.value)`, 'number');
+          : field('실행가(원)', d.cost || '', `setProc(${a},'cost',this.value)`, 'money');
         return `<details ${openProc.has(key) ? 'open' : ''} ontoggle="this.open ? openProc.add('${key}') : openProc.delete('${key}')" class="rounded-xl border border-borderline p-3">
           <summary class="cursor-pointer text-xs font-semibold text-charcoal">${n} · <span id="pct-${key}">${num(d.pct)}</span>% · <span id="cost-${key}">${won(procCost(p, n))}</span></summary>
           <div class="space-y-2 mt-2">${field('진행도(%)', d.pct, `setProc(${a},'pct',this.value)`, 'number')}${cost}${PROCS.includes(n) ? '' : `<button onclick="delProc(${a})" class="text-xs text-terracotta">이 항목 삭제</button>`}</div>
@@ -2087,6 +2100,7 @@
         <div class="space-y-2">${rows}</div>
         <div class="flex gap-2"><input id="newproc-${p.id}" placeholder="추가할 항목 이름" class="${cls}" /><button onclick="addProc('${p.id}')" class="shrink-0 px-3 py-2 rounded-lg bg-charcoal text-white text-xs">항목 추가</button></div>
         <div class="p-3 rounded-xl bg-canvas text-xs space-y-1">
+          <p>총 공사비: <b id="sale-${p.id}">${won(num(p.contract))}</b></p>
           <p>실행 총합: <b id="total-${p.id}">${won(totalCost(p))}</b></p>
           <p>실행 마진: <b id="margin-${p.id}">${marginText(num(p.contract), totalCost(p))}</b></p>
         </div>`;
@@ -2095,14 +2109,16 @@
     function refresh(p, n) {
       const set = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
       if (n) { set('pct-' + p.id + n, num(procs(p)[n].pct)); set('cost-' + p.id + n, won(procCost(p, n))); }
+      set('sale-' + p.id, won(num(p.contract)));
       set('total-' + p.id, won(totalCost(p)));
       set('margin-' + p.id, marginText(num(p.contract), totalCost(p)));
       set('prog-' + p.id, getProjectProgress(p) + '%');
+      set('sum-prog-' + p.id, getProjectProgress(p) + '%');
       document.getElementById('month-sum').innerHTML = monthSummary();
       persistData('현장 공정 수정');
     }
-    window.setInfo = (id, k, v) => { const p = findP(id); p[k] = k === 'contract' ? Math.max(0, num(v)) : v.trim(); if (k === 'name') document.getElementById('title-' + id).textContent = p[k]; refresh(p); };
-    window.setProc = (id, n, k, v) => { const p = findP(id); procs(p)[n][k] = k === 'pct' ? Math.min(100, Math.max(0, num(v))) : Math.max(0, num(v)); refresh(p, n); };
+    window.setInfo = (id, k, v) => { const p = findP(id); p[k] = k === 'contract' ? Math.max(0, num(v)) : v.trim(); if (k === 'name') document.getElementById('title-' + id).textContent = document.getElementById('sum-name-' + id).textContent = p[k]; refresh(p); };
+    window.setProc = (id, n, k, v) => { const p = findP(id); procs(p)[n][k] = k === 'pct' ? Math.min(100, Math.max(0, num(v))) : k === 'cost' ? num(v) : Math.max(0, num(v)); refresh(p, n); };
     window.setMat = (id, n, i, k, v) => { const p = findP(id); procs(p)[n].mats[i][k] = k === 'amt' ? num(v) : v; refresh(p, n); };
     window.addProc = id => {
       const p = findP(id), n = document.getElementById('newproc-' + id).value.replace(/[<>&"'`\\]/g, '').trim();
@@ -2143,11 +2159,13 @@
 
         <div class="card p-4"><h3 class="text-sm font-bold text-charcoal mb-2">이 달 착공 현장 합계</h3><div id="month-sum" class="grid grid-cols-2 gap-2">${monthSummary()}</div></div>
 
-        <div class="space-y-6">
+        <div class="space-y-3">
           ${appData.projects.map(p => {
             const progress = getProjectProgress(p);
             const isAuto = p.autoProgress !== false;
             return `
+              <details ${openSite.has(p.id) ? 'open' : ''} ontoggle="this.open ? openSite.add('${p.id}') : openSite.delete('${p.id}')">
+              <summary class="card p-4 cursor-pointer text-sm font-bold text-charcoal">[${p.status}] <span id="sum-name-${p.id}">${p.name}</span> · <span id="sum-prog-${p.id}">${progress}%</span><span class="block text-xs font-normal text-stone mt-1">${p.startDate} ~ ${p.endDate}</span></summary>
               <div class="card p-5 sm:p-6 space-y-5">
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-borderline">
                   <div>
@@ -2201,6 +2219,7 @@
                   </form>
                 </div>
               </div>
+              </details>
             `;
           }).join('')}
         </div>
@@ -2457,7 +2476,7 @@
           <div class="card p-5">
             <span class="text-xs text-stone">월 목표 예산</span>
             <div class="flex items-center gap-1 mt-1">
-              <input type="number" step="100000" value="${m.budget}" onchange="updateLedgerBudget(this.value)" class="w-full text-lg font-bold text-charcoal bg-canvas border border-borderline rounded-lg px-2 py-0.5" />
+              <input type="tel" data-money value="${commas(m.budget)}" onchange="updateLedgerBudget(this.value)" class="w-full text-lg font-bold text-charcoal bg-canvas border border-borderline rounded-lg px-2 py-0.5" />
             </div>
           </div>
           <div class="card p-5">
@@ -2486,7 +2505,7 @@
               ${LEDGER_CATEGORIES.map(c => `<option value="${c}">${c}</option>`).join('')}
               <option value="수입">수입</option>
             </select>
-            <input id="tx-amount" type="number" min="100" placeholder="금액 (원)" class="col-span-1 sm:col-span-2 px-3 py-2 rounded-xl border border-borderline bg-canvas text-xs" required />
+            <input id="tx-amount" type="tel" data-money placeholder="금액 (원)" class="col-span-1 sm:col-span-2 px-3 py-2 rounded-xl border border-borderline bg-canvas text-xs" required />
             <input id="tx-memo" type="text" placeholder="메모 (예: 마트 장보기)" class="col-span-2 sm:col-span-3 px-3 py-2 rounded-xl border border-borderline bg-canvas text-xs" required />
             <button type="submit" class="col-span-2 sm:col-span-1 py-2 rounded-xl bg-charcoal text-white text-xs font-semibold hover:bg-charcoal/90 transition">저장</button>
           </form>
@@ -2550,7 +2569,7 @@
     }
 
     window.updateLedgerBudget = (val) => {
-      const num = Number(val);
+      const num = Number(val.replace(/,/g, ''));
       if (num > 0) { appData.ledgerBudgets[currentMonth] = num; persistData('가계부 예산 수정'); renderAll(); showToast('월 예산이 변경되었습니다.'); }
     };
     window.changeLedgerFilter = (val) => { ledgerFilterCat = val; renderAll(); };
@@ -2559,7 +2578,7 @@
       const date = document.getElementById('tx-date').value;
       const type = document.getElementById('tx-type').value;
       const category = document.getElementById('tx-cat').value;
-      const amount = Number(document.getElementById('tx-amount').value);
+      const amount = Number(document.getElementById('tx-amount').value.replace(/,/g, ''));
       const memo = document.getElementById('tx-memo').value.trim();
       if (!date || !amount || !memo) return;
       appData.ledgerTransactions.push({ id: 'l_' + Date.now(), date, type, category: type === 'income' ? '수입' : category, amount, memo });
